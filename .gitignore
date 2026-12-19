@@ -1,0 +1,39 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock.bak
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# أسرار — ماتترفعش أبداً على GitHub
+.env
+*.env
+android/key.properties
+android/app/*.jks
+
+# ===== أسرار ومفاتيح — ماتترفعش على GitHub أبداً =====
+env.json
+.env
+.env.*
+!.env.example
+*.env
+**/android/key.properties
+**/android/local.properties
+*.jks
+*.keystore
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options.dart
+*.pem
+*.p12
+service-account*.json
+supabase/.temp/
+supabase/.branches/

@@ -1,0 +1,21 @@
+# بيشغّل فحص الكود والتيستات أوتوماتيك مع كل رفع على GitHub
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # بننزّل Flutter النسخة المستقرة
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      # --no-fatal-infos: التحذيرات البسيطة (info) ماتوقعش الفحص
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test

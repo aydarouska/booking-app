@@ -1,0 +1,37 @@
+name: hagzy
+description: "حجزي — تطبيق حجوزات للعيادات والصالونات والملاعب مع ميزة درع الغياب"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # الترجمة واتجاه الكتابة من اليمين للشمال (RTL)
+  flutter_localizations:
+    sdk: flutter
+  # الباك إند: تسجيل دخول + قاعدة بيانات + Realtime
+  supabase_flutter: ^2.8.0
+  # إدارة الحالة (State Management)
+  flutter_riverpod: ^2.6.1
+  # التنقل بين الشاشات + منع الدخول من غير تسجيل
+  go_router: ^14.6.0
+  # تنسيق التواريخ والأرقام بالعربي — "any" عشان Flutter نفسه بيحدد النسخة
+  intl: any
+  # التقويم في شاشة الحجز
+  table_calendar: ^3.1.2
+  # الرسوم البيانية في لوحة التحكم
+  fl_chart: ^0.69.0
+  # التذكير قبل الميعاد (إشعار على الموبايل نفسه — مش محتاج Firebase)
+  flutter_local_notifications: ^17.2.3
+  timezone: ^0.9.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

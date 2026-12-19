@@ -1,0 +1,158 @@
+<div align="center">
+
+# 📅 Hagzy — حجزي
+
+**Booking app for clinics, salons and sports courts, with a built-in No-Show Shield.**
+
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Realtime-3ECF8E?logo=supabase)
+![State](https://img.shields.io/badge/state-Riverpod-5B3CC4)
+
+[English](#english) · [العربية](#arabic)
+
+</div>
+
+---
+
+<a id="english"></a>
+
+## Overview
+
+No-shows cost small businesses money. A flat deposit for everyone punishes loyal customers, and no deposit leaves the owner unprotected. Hagzy adapts the deposit to each customer's track record and offers cancelled slots to the waitlist automatically.
+
+## ✨ Features
+
+**Customers**
+- Browse places by type, search by name or area
+- Calendar with available slots grouped by time of day
+- Local reminders 1 day and 2 hours before the appointment
+- Reviews, allowed only after a completed booking
+- Live in-app notifications
+
+**Business owners**
+- Dashboard: bookings, revenue, no-show rate, daily chart and peak hours
+- Mark attendance and confirm deposits
+- One-step setup with default services and working hours
+- Multiple resources per business (doctors, stylists, courts)
+- Working hours that run past midnight
+
+## 🛡️ No-Show Shield
+
+**1. Reliability score (0–100)**, from the customer's last 20 relevant bookings:
+
+```
+score = 70 + min(completed, 15) × 2 − no_shows × 25 − late_cancellations × 10
+```
+
+New customers start at 70. A cancellation is "late" when made less than 3 hours before the appointment.
+
+**2. Smart deposit** (the owner can also set it to `off` or `always`):
+
+| Score | Deposit |
+|---|---|
+| 80 – 100 | None |
+| 50 – 79 | Business base deposit |
+| 0 – 49 | 50% of the price, or the base deposit if higher |
+
+The deposit never exceeds the service price.
+
+**3. Waitlist rescue:** a cancelled slot is offered to the first person waiting, who has 15 minutes to accept before expiry.
+
+## 🏗️ Architecture
+
+Booking rules live **in the database** as Postgres functions, so a modified client can't skip them. Double booking is blocked by an `EXCLUDE` constraint over time ranges, and access is controlled with Row Level Security.
+
+```
+lib/
+├── core/        theme, router, notifications, formatters, shared widgets
+├── data/        models and repositories (all Supabase calls)
+├── domain/      pure logic covered by unit tests
+├── providers/   Riverpod providers
+└── features/    auth, home, business, booking, my_bookings, notifications, owner
+supabase/
+├── migrations/  schema, functions, RLS, scheduled jobs, hardening
+└── tests/       end-to-end SQL scenario
+test/            Dart unit tests
+```
+
+**Stack:** Flutter (Material 3, Arabic RTL) · Riverpod · go_router · Supabase · pg_cron · fl_chart · table_calendar · flutter_local_notifications
+
+## 🚀 Getting started
+
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (`0001` → `0005`) from the SQL Editor.
+2. Copy `env.example.json` to `env.json` and fill in your project URL and anon key (`env.json` is git-ignored, so your keys never get committed).
+3. Run:
+
+```bash
+flutter pub get
+flutter run --dart-define-from-file=env.json
+```
+
+### Try the full flow
+1. Sign up as an **owner** and add a business.
+2. Sign up as a **customer** on another device and book a slot.
+3. With a third account, open the fully booked day and join the waitlist.
+4. Cancel the first booking: the third account gets the offer. Confirm it.
+
+## 🧪 Tests
+
+```bash
+flutter test
+```
+
+The database scenario is in `supabase/tests/`.
+
+## 🗺️ Roadmap
+- Online deposit payment (Paymob)
+- Editing working hours in the app
+- Business photos
+- Server push notifications
+
+## 📄 License
+MIT
+
+---
+
+<a id="arabic"></a>
+
+<div dir="rtl">
+
+## 🇪🇬 بالعربي
+
+### المشروع ده بتاع إيه؟
+
+**حجزي** تطبيق حجوزات للعيادات والصالونات والملاعب. العميل بيحجز ميعاده من الموبايل، وصاحب المكان بيدير شغله من لوحة تحكم.
+
+### بيحل أنهي مشكلة؟
+
+العميل اللي يحجز ومايجيش. لو خدت عربون من الكل هتطفّش العميل الملتزم، ولو ماخدتش خالص هتخسر الميعاد. عشان كده عملنا **🛡️ درع الغياب**:
+
+- **درجة التزام** من 100 لكل عميل، من آخر 20 حجز ليه.
+- **عربون على قد الالتزام:** 80 أو أكتر مفيش عربون، ومن 50 لـ 79 العربون الأساسي، وأقل من 50 نص السعر (أو العربون الأساسي لو أكبر).
+- **قائمة انتظار ذكية:** لو حد لغى، الميعاد بيتعرض على أول واحد مستني، ومعاه 15 دقيقة يأكد.
+
+### المميزات باختصار
+
+- مستحيل نفس الميعاد يتحجز مرتين، لأن قاعدة البيانات نفسها بترفض.
+- تذكير قبل الميعاد بيوم وبساعتين.
+- التقييم للي جه فعلاً بس.
+- إحصائيات لصاحب المكان: الإيراد ونسبة الغياب وأوقات الزحمة.
+
+### إزاي تشغّله؟
+
+</div>
+
+```bash
+flutter pub get
+flutter run
+```
+
+<div dir="rtl">
+
+المفاتيح مش موجودة في الكود. انسخ `env.example.json` لملف اسمه `env.json` وحط فيه رابط مشروع Supabase والـ anon key بتوعك (الملف ده عليه gitignore فمش هيترفع)، وبعدين شغّل `flutter run --dart-define-from-file=env.json`. باقي الخطوات في [Getting started](#english) اللي فوق.
+
+### ليه المنطق في قاعدة البيانات؟
+
+عشان لو حد لعب في التطبيق مايقدرش يهرب من العربون أو يحجز ميعاد محجوز. التطبيق بيطلب، والسيرفر هو اللي بيقرر.
+
+</div>

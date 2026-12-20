@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hagzy — Live Demo</title>
+<style>
+  :root { --ink:#1b1f24; --muted:#5b6470; --line:#e3e6ea; --accent:#1f7a6d; --bg:#fafafa; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
+  main { max-width:880px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-size:2rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 32px; }
+  .en { direction:ltr; text-align:left; display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:8px; }
+  .card h2 { font-size:1.15rem; margin:0; }
+  .card p { margin:0; color:var(--muted); font-size:.95rem; flex:1; }
+  .btn { display:inline-block; text-align:center; background:var(--accent); color:#fff; text-decoration:none; padding:10px 14px; border-radius:8px; font-weight:600; }
+  .btn.alt { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:8px; }
+  td,th { padding:10px 12px; border-bottom:1px solid var(--line); text-align:start; font-size:.95rem; }
+  code { direction:ltr; unicode-bidi:embed; background:#f0f1f3; padding:1px 6px; border-radius:4px; }
+  h3 { margin:36px 0 8px; }
+  ul { margin:8px 0; padding-inline-start:20px; color:var(--muted); }
+  .note { color:var(--muted); font-size:.9rem; }
+  footer { margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📅 حجزي — تطبيق حجوزات</h1>
+  <p class="sub">حجز مواعيد العيادات والصالونات والملاعب، مع لوحة تحكم لصاحب المكان وميزة "درع الغياب". Flutter + Supabase.
+  <span class="en">Booking app for clinics, salons and sports courts, with an owner dashboard and a built-in No-Show Shield.</span></p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>📱 تطبيق أندرويد</h2>
+      <p>التطبيق كامل على الموبايل: الحجز، حجوزاتي، التذكير قبل الميعاد، ولوحة صاحب المكان.</p>
+      <a class="btn" href="download/hagzy.apk">تحميل APK</a>
+    </div>
+    <div class="card">
+      <h2>🖥️ نسخة الويب</h2>
+      <p>نفس التطبيق من المتصفح على طول من غير تسطيب. ادخل كعميل أو كصاحب مكان.</p>
+      <a class="btn" href="app/">افتح التطبيق</a>
+    </div>
+  </div>
+
+  <h3>حسابات التجربة · Demo accounts</h3>
+  <table>
+    <tr><th>الحساب</th><th>الإيميل</th><th>الباسورد</th></tr>
+    <tr><td>عميل</td><td><code>customer@demo.app</code></td><td><code>Demo@12345</code></td></tr>
+    <tr><td>صاحب مكان (العيادة والصالون والملعب)</td><td><code>owner@demo.app</code></td><td><code>Demo@12345</code></td></tr>
+  </table>
+  <p class="note">وفي شاشة الدخول زرارين "جرّب كعميل" و"جرّب كصاحب مكان" بيدخلوك بضغطة واحدة.</p>
+
+  <h3>جرّب السيناريو</h3>
+  <ul>
+    <li>ادخل كعميل، اختار "عيادة د. سارة للأسنان"، واحجز ميعاد. هتشوف درجة التزامك والعربون المطلوب قبل ما تأكد.</li>
+    <li>ادخل كصاحب مكان، وشوف الحجز الجديد والإحصائيات والإيراد ونسبة الغياب.</li>
+    <li>لو حد لغى، الميعاد بيروح لوحده لأول واحد في قائمة الانتظار.</li>
+  </ul>
+  <p class="note">لتسطيب الـ APK على أندرويد: افتح الملف بعد التحميل ووافق على "التثبيت من مصادر غير معروفة".</p>
+
+  <footer>
+    <a class="btn alt" href="https://github.com/aydarouska/booking-app">الكود على GitHub</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -7,10 +7,22 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Realtime-3ECF8E?logo=supabase)
 ![State](https://img.shields.io/badge/state-Riverpod-5B3CC4)
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)
 
 [English](#english) · [العربية](#arabic)
 
 </div>
+
+## 🚀 Live demo
+
+| | |
+|---|---|
+| 🌐 **Demo page** | **[aydarouska.github.io/booking-app](https://aydarouska.github.io/booking-app/)** |
+| 🖥️ Web version (customer + owner dashboard) | [Open in the browser](https://aydarouska.github.io/booking-app/app/) |
+| 📱 Android app | [Download APK](https://aydarouska.github.io/booking-app/download/hagzy.apk) |
+
+Demo accounts (password `Demo@12345`): `customer@demo.app` (customer) · `owner@demo.app` (owner of the 3 demo places). The login screen also has one-tap **Try as customer / Try as owner** buttons.
 
 ---
 
@@ -109,7 +121,7 @@ The database scenario is in `supabase/tests/`.
 - Server push notifications
 
 ## 📄 License
-MIT
+Copyright © 2026 aydarouska. **All rights reserved.** The code is public for portfolio and evaluation only; see [LICENSE](LICENSE). For licensing or hiring, contact me through GitHub.
 
 ---
 
@@ -131,6 +143,13 @@ MIT
 - **عربون على قد الالتزام:** 80 أو أكتر مفيش عربون، ومن 50 لـ 79 العربون الأساسي، وأقل من 50 نص السعر (أو العربون الأساسي لو أكبر).
 - **قائمة انتظار ذكية:** لو حد لغى، الميعاد بيتعرض على أول واحد مستني، ومعاه 15 دقيقة يأكد.
 
+### جرّبه على طول
+
+- **صفحة التجربة:** [aydarouska.github.io/booking-app](https://aydarouska.github.io/booking-app/)
+- **نسخة الويب:** [افتحها من المتصفح](https://aydarouska.github.io/booking-app/app/)
+- **تطبيق أندرويد:** [حمّل الـ APK](https://aydarouska.github.io/booking-app/download/hagzy.apk)
+- **حسابات التجربة** (الباسورد `Demo@12345`): `customer@demo.app` للعميل، و`owner@demo.app` لصاحب المكان. وفي شاشة الدخول زرارين تدخل بيهم بضغطة واحدة.
+
 ### المميزات باختصار
 
 - مستحيل نفس الميعاد يتحجز مرتين، لأن قاعدة البيانات نفسها بترفض.
@@ -144,7 +163,7 @@ MIT
 
 ```bash
 flutter pub get
-flutter run
+flutter run --dart-define-from-file=env.json
 ```
 
 <div dir="rtl">
@@ -154,5 +173,9 @@ flutter run
 ### ليه المنطق في قاعدة البيانات؟
 
 عشان لو حد لعب في التطبيق مايقدرش يهرب من العربون أو يحجز ميعاد محجوز. التطبيق بيطلب، والسيرفر هو اللي بيقرر.
+
+### الرخصة
+
+الكود متاح للعرض والتقييم بس، وكل الحقوق محفوظة. ماينفعش حد ياخده أو يستخدمه من غير إذن. التفاصيل في ملف [LICENSE](LICENSE).
 
 </div>

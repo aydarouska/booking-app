@@ -62,6 +62,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  /// دخول بضغطة واحدة بحساب تجريبي — معمول عشان اللي بيجرّب التطبيق من البورتفوليو
+  /// مايحتاجش يعمل حساب ويأكد إيميل. الحسابات دي متسجلة في قاعدة البيانات
+  /// وباسوردها منشور عمداً في صفحة التجربة والـ README (مفيهاش أي بيانات حقيقية).
+  Future<void> _demoLogin({required bool owner}) async {
+    _email.text = owner ? 'owner@demo.app' : 'customer@demo.app';
+    _password.text = 'Demo@12345';
+    // لو كان مفتوح على "حساب جديد" نرجّعه لوضع الدخول عشان _submit تعمل signIn مش signUp
+    setState(() => _isSignUp = false);
+    await _submit();
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -132,6 +143,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: () => setState(() => _isSignUp = !_isSignUp),
                   child: Text(_isSignUp ? 'عندك حساب؟ ادخل' : 'أول مرة؟ اعمل حساب جديد'),
                 ),
+                const SizedBox(height: 8),
+                const Divider(),
+                Text('أو جرّب التطبيق على طول بحساب تجريبي',
+                    textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : () => _demoLogin(owner: false),
+                      icon: const Icon(Icons.person),
+                      label: const Text('جرّب كعميل'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _loading ? null : () => _demoLogin(owner: true),
+                      icon: const Icon(Icons.store),
+                      label: const Text('جرّب كصاحب مكان'),
+                    ),
+                  ),
+                ]),
               ]),
             ),
           ),

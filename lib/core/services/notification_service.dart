@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -16,6 +17,8 @@ class NotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
   Future<void> init() async {
+    // kIsWeb: الإشعارات المحلية مش مدعومة في نسخة الويب (صفحة التجربة)، فبنتجاهلها هناك
+    if (kIsWeb) return;
     tzdata.initializeTimeZones();
     // توقيت القاهرة افتراضي — لو هتنشره برا مصر استخدم package:flutter_timezone عشان تجيب توقيت الموبايل
     tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
@@ -53,6 +56,7 @@ class NotificationService {
     required String placeName,
     required DateTime startsAt,
   }) async {
+    if (kIsWeb) return;
     final reminders = <(int, Duration, String)>[
       (1, const Duration(days: 1), 'عندك ميعاد بكرة في $placeName'),
       (2, const Duration(hours: 2), 'ميعادك في $placeName كمان ساعتين ⏰'),
@@ -75,6 +79,7 @@ class NotificationService {
   }
 
   Future<void> cancelBookingReminders(String bookingId) async {
+    if (kIsWeb) return;
     await _plugin.cancel(_id(bookingId, 1));
     await _plugin.cancel(_id(bookingId, 2));
   }

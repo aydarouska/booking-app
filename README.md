@@ -8,6 +8,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%7C%20Auth%20%7C%20Realtime-3ECF8E?logo=supabase)
 ![State](https://img.shields.io/badge/state-Riverpod-5B3CC4)
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![iOS](../../actions/workflows/ios.yml/badge.svg)](../../actions/workflows/ios.yml)
 ![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)
 
 [English](#english) · [العربية](#arabic)
@@ -25,6 +26,7 @@
 | 🌐 **Demo page** | **[aydarouska.github.io/booking-app](https://aydarouska.github.io/booking-app/)** |
 | 🖥️ Web version (customer + owner dashboard) | [Open in the browser](https://aydarouska.github.io/booking-app/app/) |
 | 📱 Android app | [Download APK](https://aydarouska.github.io/booking-app/download/hagzy.apk) |
+| 🍎 iPhone app | Same code, built and run on an iPhone simulator by [GitHub Actions](../../actions/workflows/ios.yml). Not on the App Store yet |
 
 The app opens in **English**; switch to **Arabic** from the EN / ع button, and the whole layout flips to right-to-left.
 
@@ -128,6 +130,20 @@ flutter test
 
 The database scenario is in `supabase/tests/`.
 
+`integration_test/` runs the whole app on a simulator or emulator (sign in, both languages, dashboard, booking) against a small fake server, so it needs no keys:
+
+```bash
+flutter test integration_test --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=test
+```
+
+## 🍎 iPhone
+
+Android and iPhone share one codebase; only the packaging differs. Building for iPhone needs a Mac with Xcode, and [`ios.yml`](.github/workflows/ios.yml) does it on a GitHub-hosted one, then saves screenshots from the simulator. Installing on a real iPhone or publishing also needs signing with an Apple Developer account:
+
+```bash
+flutter build ipa --dart-define-from-file=env.json
+```
+
 ## 🗺️ Roadmap
 - Online deposit payment (Paymob)
 - Editing working hours in the app
@@ -153,6 +169,7 @@ Copyright © 2026 aydarouska. **All rights reserved.** The code is public for po
 - **صفحة التجربة:** [aydarouska.github.io/booking-app](https://aydarouska.github.io/booking-app/)
 - **نسخة الويب** (العميل ولوحة صاحب المكان): [افتحها من المتصفح](https://aydarouska.github.io/booking-app/app/)
 - **تطبيق أندرويد:** [حمّل الـ APK](https://aydarouska.github.io/booking-app/download/hagzy.apk)
+- **تطبيق الآيفون:** نفس الكود، وبيتبني ويتجرّب على محاكي آيفون من [GitHub Actions](../../actions/workflows/ios.yml). لسه مش على الـ App Store.
 
 التطبيق بيفتح **بالإنجليزي**، وتقدر تقلبه **عربي** من زرار EN / ع، والشاشة كلها بتتقلب من اليمين للشمال.
 
@@ -246,6 +263,20 @@ flutter run --dart-define-from-file=env.json
 ## 🧪 الاختبارات
 
 شغّل `flutter test` لاختبارات التطبيق، وسيناريو قاعدة البيانات في `supabase/tests/`.
+
+وفي `integration_test/` اختبار بيشغّل التطبيق كله على محاكي (دخول، اللغتين، لوحة التحكم، حجز) مع سيرفر وهمي صغير، فمش محتاج مفاتيح.
+
+## 🍎 نسخة الآيفون
+
+الكود واحد للأندرويد والآيفون، والفرق في التغليف بس. بناء نسخة الآيفون محتاج جهاز Mac عليه Xcode، وملف `ios.yml` بيعمل ده على جهاز Mac من GitHub ويحفظ صور الشاشات من المحاكي. أما تنزيله على آيفون حقيقي أو نشره فمحتاج توقيع بحساب Apple Developer، وبعدها الأمر ده:
+
+</div>
+
+```bash
+flutter build ipa --dart-define-from-file=env.json
+```
+
+<div dir="rtl">
 
 ## 🗺️ الجاي
 

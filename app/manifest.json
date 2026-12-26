@@ -1,11 +1,11 @@
 {
-    "name": "حجزي — Hagzy",
-    "short_name": "حجزي",
+    "name": "Hagzy",
+    "short_name": "Hagzy",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#16266B",
+    "theme_color": "#16266B",
+    "description": "Book clinics, salons and sports courts in a few taps.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

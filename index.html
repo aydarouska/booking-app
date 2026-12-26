@@ -1,70 +1,124 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hagzy — Live Demo</title>
+<title>Hagzy live demo</title>
+<meta name="description" content="Booking app for clinics, salons and sports courts, with an owner dashboard and a No-Show Shield.">
+<link rel="icon" href="app/favicon.png">
+<script>
+  // English is the default. The visitor's choice is remembered on this device.
+  if (localStorage.getItem('lang') === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
+</script>
 <style>
-  :root { --ink:#1b1f24; --muted:#5b6470; --line:#e3e6ea; --accent:#1f7a6d; --bg:#fafafa; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--ink); background:var(--bg); line-height:1.6; }
-  main { max-width:880px; margin:0 auto; padding:48px 20px 64px; }
-  h1 { font-size:2rem; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 32px; }
-  .en { direction:ltr; text-align:left; display:block; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; display:flex; flex-direction:column; gap:8px; }
-  .card h2 { font-size:1.15rem; margin:0; }
-  .card p { margin:0; color:var(--muted); font-size:.95rem; flex:1; }
-  .btn { display:inline-block; text-align:center; background:var(--accent); color:#fff; text-decoration:none; padding:10px 14px; border-radius:8px; font-weight:600; }
-  .btn.alt { background:#fff; color:var(--ink); border:1px solid var(--line); }
-  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:8px; }
-  td,th { padding:10px 12px; border-bottom:1px solid var(--line); text-align:start; font-size:.95rem; }
-  code { direction:ltr; unicode-bidi:embed; background:#f0f1f3; padding:1px 6px; border-radius:4px; }
-  h3 { margin:36px 0 8px; }
-  ul { margin:8px 0; padding-inline-start:20px; color:var(--muted); }
-  .note { color:var(--muted); font-size:.9rem; }
-  footer { margin-top:40px; }
+  @font-face { font-family: Inter; src: url(app/assets/assets/fonts/Inter-Regular.otf); font-weight: 400; }
+  @font-face { font-family: Inter; src: url(app/assets/assets/fonts/Inter-SemiBold.otf); font-weight: 600; }
+  @font-face { font-family: Inter; src: url(app/assets/assets/fonts/Inter-ExtraBold.otf); font-weight: 800; }
+  @font-face { font-family: Plex; src: url(app/assets/assets/fonts/IBMPlexSansArabic-Regular.ttf); font-weight: 400; }
+  @font-face { font-family: Plex; src: url(app/assets/assets/fonts/IBMPlexSansArabic-Bold.ttf); font-weight: 600 800; }
+  :root { --pink: #D81B66; --navy: #16266B; --blue: #4D8DFF; --soft: #EEF1FF; --ink: #1B1D28; --muted: #5D6475; --line: #E4E7EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, Plex, system-ui, sans-serif; color: var(--ink); line-height: 1.6; }
+  [lang=ar] body { font-family: Plex, Inter, system-ui, sans-serif; }
+  [lang=en] .ar, [lang=ar] .en { display: none !important; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header { background: var(--navy); color: #fff; overflow: hidden; }
+  .bar { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  .logo { font-weight: 800; font-size: 26px; }
+  .logo i { color: var(--blue); font-style: normal; }
+  .lang { font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; color: #fff; background: rgba(255,255,255,.14); border: 0; border-radius: 99px; cursor: pointer; }
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding: 40px 0 0; }
+  h1 { font-size: clamp(36px, 5.4vw, 60px); line-height: 1.1; font-weight: 800; margin: 0 0 18px; letter-spacing: -.02em; text-wrap: balance; }
+  [lang=ar] h1 { letter-spacing: 0; line-height: 1.35; }
+  .hero p { font-size: 18px; color: #D5DAF2; margin: 0 0 28px; max-width: 46ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; padding-bottom: 56px; }
+  .btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border-radius: 14px; font-weight: 600; text-decoration: none; }
+  .btn.main { background: var(--pink); color: #fff; }
+  .btn.ghost { border: 1px solid rgba(255,255,255,.4); color: #fff; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .phones { display: flex; justify-content: center; gap: 20px; height: 460px; }
+  .phones img { width: 240px; height: auto; align-self: flex-start; border-radius: 28px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .phones img + img { margin-top: 56px; }
+  section { padding: 64px 0 0; }
+  h2 { font-size: 28px; line-height: 1.3; font-weight: 800; margin: 0 0 24px; }
+  .split { display: grid; grid-template-columns: 1fr 300px; gap: 56px; align-items: center; }
+  .split img { width: 100%; height: auto; border-radius: 28px; border: 1px solid var(--line); display: block; }
+  dl { margin: 0; } dt { font-weight: 600; font-size: 18px; } dd { margin: 4px 0 22px; color: var(--muted); max-width: 60ch; }
+  .accounts { background: var(--soft); border-radius: 24px; padding: 32px; }
+  .accounts h2 { margin-bottom: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 14px 0; border-top: 1px solid #D5DCF7; }
+  .row b { min-width: 150px; font-weight: 600; }
+  code { font-size: 15px; direction: ltr; unicode-bidi: isolate; }
+  footer { padding: 48px 0 64px; color: var(--muted); }
+  footer a { color: var(--navy); font-weight: 600; }
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 0; } .cta { padding-bottom: 40px; }
+    .phones { height: 340px; } .phones img { width: min(40vw, 210px); }
+    .split { grid-template-columns: 1fr; } .split img { max-width: 300px; margin: 0 auto; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>📅 حجزي — تطبيق حجوزات</h1>
-  <p class="sub">حجز مواعيد العيادات والصالونات والملاعب، مع لوحة تحكم لصاحب المكان وميزة "درع الغياب". Flutter + Supabase.
-  <span class="en">Booking app for clinics, salons and sports courts, with an owner dashboard and a built-in No-Show Shield.</span></p>
-
-  <div class="grid">
-    <div class="card">
-      <h2>📱 تطبيق أندرويد</h2>
-      <p>التطبيق كامل على الموبايل: الحجز، حجوزاتي، التذكير قبل الميعاد، ولوحة صاحب المكان.</p>
-      <a class="btn" href="download/hagzy.apk">تحميل APK</a>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo"><span class="en">Hagzy</span><span class="ar">حجزي</span><i>.</i></div>
+      <button class="lang" type="button" id="lang"><span class="en" lang="ar">العربية</span><span class="ar" lang="en">English</span></button>
     </div>
-    <div class="card">
-      <h2>🖥️ نسخة الويب</h2>
-      <p>نفس التطبيق من المتصفح على طول من غير تسطيب. ادخل كعميل أو كصاحب مكان.</p>
-      <a class="btn" href="app/">افتح التطبيق</a>
+    <div class="hero">
+      <div>
+        <h1><span class="en">Your time, booked in a few taps.</span><span class="ar">ميعادك محجوز في كام ضغطة.</span></h1>
+        <p><span class="en">A booking app for clinics, salons and sports courts, with a dashboard for owners and a No-Show Shield that protects their time. Built with Flutter and Supabase.</span><span class="ar">تطبيق حجوزات للعيادات والصالونات والملاعب، فيه لوحة تحكم لصاحب المكان ودرع غياب بيحمي وقته. معمول بـ Flutter و Supabase.</span></p>
+        <div class="cta">
+          <a class="btn main" href="app/"><span class="en">Open the web app</span><span class="ar">افتح التطبيق</span></a>
+          <a class="btn ghost" href="download/hagzy.apk"><span class="en">Download for Android</span><span class="ar">حمّل نسخة أندرويد</span></a>
+        </div>
+      </div>
+      <div class="phones">
+        <img class="en" src="shots/explore.jpg" alt="Explore screen with places to book" width="780" height="1688">
+        <img class="ar" src="shots/explore-ar.jpg" alt="شاشة الاستكشاف وفيها الأماكن المتاحة للحجز" width="780" height="1688">
+        <img src="shots/booking.jpg" alt="Choosing a day and a time" width="780" height="1688">
+      </div>
     </div>
   </div>
+</header>
 
-  <h3>حسابات التجربة · Demo accounts</h3>
-  <table>
-    <tr><th>الحساب</th><th>الإيميل</th><th>الباسورد</th></tr>
-    <tr><td>عميل</td><td><code>customer@demo.app</code></td><td><code>Demo@12345</code></td></tr>
-    <tr><td>صاحب مكان (العيادة والصالون والملعب)</td><td><code>owner@demo.app</code></td><td><code>Demo@12345</code></td></tr>
-  </table>
-  <p class="note">وفي شاشة الدخول زرارين "جرّب كعميل" و"جرّب كصاحب مكان" بيدخلوك بضغطة واحدة.</p>
+<main class="wrap">
+  <section class="split">
+    <div>
+      <h2><span class="en">Try it in two minutes</span><span class="ar">جرّبه في دقيقتين</span></h2>
+      <dl>
+        <dt><span class="en">Book as a customer</span><span class="ar">احجز كعميل</span></dt>
+        <dd><span class="en">Open Dr. Sara Dental Clinic and pick a time. You see your reliability score and any deposit before you confirm.</span><span class="ar">افتح عيادة د. سارة للأسنان واختار ميعاد. هتشوف درجة التزامك والعربون قبل ما تأكد.</span></dd>
+        <dt><span class="en">See it as the owner</span><span class="ar">شوفه كصاحب مكان</span></dt>
+        <dd><span class="en">The new booking lands on the dashboard next to revenue, no-show rate and peak hours.</span><span class="ar">الحجز الجديد بيظهر في لوحة التحكم مع الإيراد ونسبة الغياب وأوقات الذروة.</span></dd>
+        <dt><span class="en">Cancel it</span><span class="ar">جرّب تلغيه</span></dt>
+        <dd><span class="en">The slot is offered to the first person on the waitlist, who has 15 minutes to accept.</span><span class="ar">الميعاد بيتعرض على أول واحد في قائمة الانتظار، ومعاه 15 دقيقة يأكد.</span></dd>
+      </dl>
+    </div>
+    <img src="shots/dashboard.jpg" alt="Owner dashboard with revenue and charts" width="780" height="1688">
+  </section>
 
-  <h3>جرّب السيناريو</h3>
-  <ul>
-    <li>ادخل كعميل، اختار "عيادة د. سارة للأسنان"، واحجز ميعاد. هتشوف درجة التزامك والعربون المطلوب قبل ما تأكد.</li>
-    <li>ادخل كصاحب مكان، وشوف الحجز الجديد والإحصائيات والإيراد ونسبة الغياب.</li>
-    <li>لو حد لغى، الميعاد بيروح لوحده لأول واحد في قائمة الانتظار.</li>
-  </ul>
-  <p class="note">لتسطيب الـ APK على أندرويد: افتح الملف بعد التحميل ووافق على "التثبيت من مصادر غير معروفة".</p>
+  <section>
+    <div class="accounts">
+      <h2><span class="en">Demo accounts</span><span class="ar">حسابات التجربة</span></h2>
+      <p><span class="en">The sign-in screen has one-tap buttons for both. The password is</span><span class="ar">شاشة الدخول فيها زرار بضغطة واحدة لكل حساب. الباسورد</span> <code>Demo@12345</code></p>
+      <div class="row"><b><span class="en">Customer</span><span class="ar">عميل</span></b><code>customer@demo.app</code></div>
+      <div class="row"><b><span class="en">Business owner</span><span class="ar">صاحب مكان</span></b><code>owner@demo.app</code></div>
+    </div>
+  </section>
 
   <footer>
-    <a class="btn alt" href="https://github.com/aydarouska/booking-app">الكود على GitHub</a>
+    <p><span class="en">Android: open the file after it downloads and allow installs from unknown sources.</span><span class="ar">أندرويد: افتح الملف بعد التحميل ووافق على التثبيت من مصادر غير معروفة.</span></p>
+    <a href="https://github.com/aydarouska/booking-app"><span class="en">Source code on GitHub</span><span class="ar">الكود على GitHub</span></a>
   </footer>
 </main>
+<script>
+  document.getElementById('lang').addEventListener('click', () => {
+    const root = document.documentElement, next = root.lang === 'ar' ? 'en' : 'ar';
+    root.lang = next; root.dir = next === 'ar' ? 'rtl' : 'ltr';
+    localStorage.setItem('lang', next);
+  });
+</script>
 </body>
 </html>

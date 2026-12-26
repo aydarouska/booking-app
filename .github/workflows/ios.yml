@@ -15,8 +15,9 @@ on:
   # زرار لـ التشغيل بالايد من صفحه Actions
   workflow_dispatch:
 
+# كتابه لـ حفظ صور الشاشات فى branch اسمه ios-screenshots
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   # كله فى job واحده عشان نحتاج جهاز Mac واحد بس، لان اجهزه ال Mac عند GitHub ساعات بتبقى مشغوله
@@ -49,14 +50,20 @@ jobs:
             --dart-define=SUPABASE_ANON_KEY=test 2>&1 | while IFS= read -r line; do
               echo "$line"
               case "$line" in
-                *SHOT:*) xcrun simctl io "$DEVICE" screenshot --type=jpeg "shots/$(echo "$line" | sed -E 's/.*SHOT:([a-z0-9-]+).*/\1/').jpg" </dev/null ;;
+                *SHOT:*)
+                  xcrun simctl io "$DEVICE" screenshot --type=jpeg "shots/$(echo "$line" | sed -E 's/.*SHOT:([a-z0-9-]+).*/\1/').jpg" </dev/null
+                  curl -s http://127.0.0.1:54321/shot-done >/dev/null || true ;;
               esac
             done
-      - uses: actions/upload-artifact@v4
+      # الصور بتتحفظ فى branch لوحدها، و كل مره بتستبدل القديمه عشان حجم المشروع مايكبرش
+      - name: Save the screenshots
         if: always()
-        with:
-          name: iphone-screenshots
-          path: shots
+        working-directory: shots
+        run: |
+          git init -q -b ios-screenshots
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "iPhone simulator screenshots"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-screenshots
       # من غير توقيع لان التوقيع محتاج حساب Apple Developer، و القيم هنا وهميه من env.example.json
       - name: Release build (unsigned)
         if: always()

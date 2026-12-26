@@ -30,13 +30,15 @@ void main() {
       await tester.tap(finder.first);
     }
 
-    // السطر المطبوع ده بيستناه ios.yml عشان ياخد صوره الشاشه، و الانتظار بيسيب وقت لـ الصور تتحمل
+    // السطر المطبوع ده بيستناه ios.yml عشان ياخد صوره الشاشه، و بعدها بيبعت shot-done عشان الاختبار يكمل
+    // و لو مفيش حد بيصور، يعنى مثلا على جهازك، بيكمل لوحده بعد 20 ثانيه
     Future<void> shot(String name) async {
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
+      final before = backend.shots;
       debugPrint('SHOT:$name');
-      for (var i = 0; i < 20; i++) {
+      for (var i = 0; i < 100 && backend.shots == before; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
     }
@@ -73,7 +75,8 @@ void main() {
     await tap(find.textContaining('10:00'));
     await tap(find.text('Review'));
     await tap(find.text('Confirm booking'));
-    await waitFor(find.text('Check-up'));
+    await waitFor(find.text('Upcoming'));
+    await waitFor(find.textContaining('Dr. Elena Ruiz'));
     await shot('7-booked');
   });
 }

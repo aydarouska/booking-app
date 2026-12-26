@@ -14,6 +14,12 @@ on:
       - '.github/workflows/ios.yml'
   # زرار لـ التشغيل بالايد من صفحه Actions
   workflow_dispatch:
+    inputs:
+      # نوع جهاز ال Mac، عشان نجرب نوع تانى لو المعتاد مشغول
+      runner:
+        type: choice
+        default: macos-15
+        options: [macos-15, macos-26, macos-15-intel]
 
 # كتابه لـ حفظ صور الشاشات فى branch اسمه ios-screenshots
 permissions:
@@ -23,7 +29,7 @@ jobs:
   # كله فى job واحده عشان نحتاج جهاز Mac واحد بس، لان اجهزه ال Mac عند GitHub ساعات بتبقى مشغوله
   iphone:
     name: iPhone build and simulator run
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4

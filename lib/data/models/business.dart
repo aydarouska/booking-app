@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// نوع المكان — كل نوع له اسم وأيقونة واسم المورد بتاعه (دكتور/كوافير/ملعب)
+/// نوع المكان — كل نوع له أيقونة، والأسماء باللغتين في core/l10n
 enum BusinessType {
-  clinic('clinic', 'عيادات', Icons.local_hospital_outlined, 'الدكتور'),
-  salon('salon', 'صالونات', Icons.content_cut, 'الكوافير'),
-  court('court', 'ملاعب', Icons.sports_soccer, 'الملعب');
+  clinic('clinic', Icons.medical_services_outlined),
+  salon('salon', Icons.content_cut),
+  court('court', Icons.sports_soccer);
 
-  const BusinessType(this.value, this.label, this.icon, this.resourceLabel);
+  const BusinessType(this.value, this.icon);
 
   /// القيمة المتخزنة في قاعدة البيانات
   final String value;
-  final String label;
   final IconData icon;
-  final String resourceLabel;
 
   static BusinessType fromValue(String v) =>
       BusinessType.values.firstWhere((t) => t.value == v, orElse: () => BusinessType.clinic);
@@ -20,13 +18,12 @@ enum BusinessType {
 
 /// سياسة العربون (جزء من درع الغياب)
 enum DepositPolicy {
-  off('off', 'من غير عربون'),
-  smart('smart', 'عربون ذكي حسب التزام العميل'),
-  always('always', 'عربون ثابت على الكل');
+  off('off'),
+  smart('smart'),
+  always('always');
 
-  const DepositPolicy(this.value, this.label);
+  const DepositPolicy(this.value);
   final String value;
-  final String label;
 
   static DepositPolicy fromValue(String v) =>
       DepositPolicy.values.firstWhere((p) => p.value == v, orElse: () => DepositPolicy.smart);
@@ -48,6 +45,11 @@ class Business {
     this.depositInstructions,
     required this.ratingAvg,
     required this.ratingCount,
+    this.nameEn,
+    this.cityEn,
+    this.addressEn,
+    this.depositInstructionsEn,
+    this.minPrice,
   });
 
   final String id;
@@ -64,6 +66,15 @@ class Business {
   final String? depositInstructions;
   final double ratingAvg;
   final int ratingCount;
+
+  // الترجمه الانجليزى اختياريه، و L10n.pick هى اللى بتختار حسب لغه التطبيق
+  final String? nameEn;
+  final String? cityEn;
+  final String? addressEn;
+  final String? depositInstructionsEn;
+
+  // اقل سعر خدمه فى المكان، بيظهر على كارت المكان "from 150 EGP"
+  final double? minPrice;
 
   // Supabase بيرجع الأرقام أحياناً int وأحياناً double وأحياناً String (لعمود numeric)
   // فبنعدّيها على toDouble_ اللي بتتعامل مع الثلاث حالات
@@ -82,7 +93,22 @@ class Business {
         depositInstructions: m['deposit_instructions'] as String?,
         ratingAvg: toDouble_(m['rating_avg']),
         ratingCount: (m['rating_count'] as num?)?.toInt() ?? 0,
+        nameEn: m['name_en'] as String?,
+        cityEn: m['city_en'] as String?,
+        addressEn: m['address_en'] as String?,
+        depositInstructionsEn: m['deposit_instructions_en'] as String?,
+        minPrice: _minPrice(m['services']),
       );
+}
+
+// هى داله لـ معرفه اقل سعر من الخدمات الشغاله، و لو الطلب مافيهوش خدمات بترجع null
+double? _minPrice(Object? services) {
+  if (services is! List) return null;
+  final prices = [
+    for (final s in services.cast<Map>())
+      if (s['active'] != false) toDouble_(s['price']),
+  ];
+  return prices.isEmpty ? null : prices.reduce((a, b) => a < b ? a : b);
 }
 
 class Service {
@@ -92,6 +118,7 @@ class Service {
     required this.name,
     required this.durationMinutes,
     required this.price,
+    this.nameEn,
   });
 
   final String id;
@@ -99,6 +126,7 @@ class Service {
   final String name;
   final int durationMinutes;
   final double price;
+  final String? nameEn;
 
   factory Service.fromMap(Map<String, dynamic> m) => Service(
         id: m['id'] as String,
@@ -106,21 +134,24 @@ class Service {
         name: m['name'] as String,
         durationMinutes: (m['duration_minutes'] as num).toInt(),
         price: toDouble_(m['price']),
+        nameEn: m['name_en'] as String?,
       );
 }
 
 /// المورد = الدكتور / الكوافير / الملعب
 class Resource {
-  const Resource({required this.id, required this.businessId, required this.name});
+  const Resource({required this.id, required this.businessId, required this.name, this.nameEn});
 
   final String id;
   final String businessId;
   final String name;
+  final String? nameEn;
 
   factory Resource.fromMap(Map<String, dynamic> m) => Resource(
         id: m['id'] as String,
         businessId: m['business_id'] as String,
         name: m['name'] as String,
+        nameEn: m['name_en'] as String?,
       );
 }
 

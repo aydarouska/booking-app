@@ -4,15 +4,14 @@ import '../../core/theme/app_theme.dart';
 import 'business.dart';
 
 enum BookingStatus {
-  pendingDeposit('pending_deposit', 'مستني العربون', StatusColors.pending),
-  confirmed('confirmed', 'مؤكد', StatusColors.confirmed),
-  cancelled('cancelled', 'ملغي', StatusColors.cancelled),
-  completed('completed', 'تم', StatusColors.completed),
-  noShow('no_show', 'ماجاش', StatusColors.noShow);
+  pendingDeposit('pending_deposit', StatusColors.pending),
+  confirmed('confirmed', StatusColors.confirmed),
+  cancelled('cancelled', StatusColors.cancelled),
+  completed('completed', StatusColors.completed),
+  noShow('no_show', StatusColors.noShow);
 
-  const BookingStatus(this.value, this.label, this.color);
+  const BookingStatus(this.value, this.color);
   final String value;
-  final String label;
   final Color color;
 
   /// الحجز لسه "شغال" (بيحجز الميعاد ومينفعش حد تاني ياخده)
@@ -53,6 +52,13 @@ class Booking {
     this.resourceName,
     this.customerName,
     this.customerPhone,
+    this.businessNameEn,
+    this.serviceNameEn,
+    this.resourceNameEn,
+    this.customerNameEn,
+    this.depositInstructionsEn,
+    this.businessImageUrl,
+    this.businessType = BusinessType.clinic,
     this.depositInstructions,
     this.hasReview = false,
   });
@@ -72,6 +78,15 @@ class Booking {
   final String? resourceName;
   final String? customerName;
   final String? customerPhone;
+
+  // الاسماء الانجليزى اختياريه، و L10n.pick هى اللى بتختار حسب لغه التطبيق
+  final String? businessNameEn;
+  final String? serviceNameEn;
+  final String? resourceNameEn;
+  final String? customerNameEn;
+  final String? depositInstructionsEn;
+  final String? businessImageUrl;
+  final BusinessType businessType;
   final String? depositInstructions;
   final bool hasReview;
 
@@ -86,8 +101,10 @@ class Booking {
   /// ⚠️ profiles!bookings_customer_id_fkey: جدول bookings مربوط بـ profiles مرتين
   /// (customer_id و cancelled_by)، فلازم نقول لـ Supabase أنهي ربط نقصد وإلا هيرجع خطأ "ambiguous"
   /// وبنسميها profiles: قبلها عشان المفتاح في الـ Map يفضل اسمه profiles
-  static const selectWithRelations = '*, businesses(name, deposit_instructions), services(name), '
-      'resources(name), profiles:profiles!bookings_customer_id_fkey(full_name, phone), reviews(id)';
+  static const selectWithRelations = '*, '
+      'businesses(name, name_en, type, image_url, deposit_instructions, deposit_instructions_en), '
+      'services(name, name_en), resources(name, name_en), '
+      'profiles:profiles!bookings_customer_id_fkey(full_name, full_name_en, phone), reviews(id)';
 
   factory Booking.fromMap(Map<String, dynamic> m) {
     // reviews ممكن ترجع object أو list حسب Supabase شايف العلاقة one-to-one ولا لأ
@@ -96,6 +113,9 @@ class Booking {
     final hasReview = reviews is List ? reviews.isNotEmpty : reviews != null;
 
     final business = m['businesses'] as Map<String, dynamic>?;
+    final service = m['services'] as Map<String, dynamic>?;
+    final resource = m['resources'] as Map<String, dynamic>?;
+    final customer = m['profiles'] as Map<String, dynamic>?;
     return Booking(
       id: m['id'] as String,
       businessId: m['business_id'] as String,
@@ -109,10 +129,17 @@ class Booking {
       notes: m['notes'] as String?,
       businessName: business?['name'] as String?,
       depositInstructions: business?['deposit_instructions'] as String?,
-      serviceName: (m['services'] as Map<String, dynamic>?)?['name'] as String?,
-      resourceName: (m['resources'] as Map<String, dynamic>?)?['name'] as String?,
-      customerName: (m['profiles'] as Map<String, dynamic>?)?['full_name'] as String?,
-      customerPhone: (m['profiles'] as Map<String, dynamic>?)?['phone'] as String?,
+      depositInstructionsEn: business?['deposit_instructions_en'] as String?,
+      businessNameEn: business?['name_en'] as String?,
+      businessImageUrl: business?['image_url'] as String?,
+      businessType: BusinessType.fromValue((business?['type'] ?? 'clinic') as String),
+      serviceName: service?['name'] as String?,
+      serviceNameEn: service?['name_en'] as String?,
+      resourceName: resource?['name'] as String?,
+      resourceNameEn: resource?['name_en'] as String?,
+      customerName: customer?['full_name'] as String?,
+      customerNameEn: customer?['full_name_en'] as String?,
+      customerPhone: customer?['phone'] as String?,
       hasReview: hasReview,
     );
   }

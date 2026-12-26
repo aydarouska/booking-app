@@ -1,10 +1,16 @@
+// هو ملف لـ صفحه المكان و هو خاص بـ عرض الصوره و البيانات و الخدمات و التقييمات
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/utils/formatters.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/business_cover.dart';
 import '../../core/widgets/common.dart';
+import '../../data/models/business.dart';
+import '../../data/models/misc_models.dart';
 import '../../providers/providers.dart';
+import '../home/home_screen.dart' show RatingLabel;
 
 class BusinessDetailsScreen extends ConsumerWidget {
   const BusinessDetailsScreen({super.key, required this.businessId});
@@ -13,90 +19,173 @@ class BusinessDetailsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final business = ref.watch(businessProvider(businessId));
-    final services = ref.watch(servicesProvider(businessId));
-    final reviews = ref.watch(reviewsProvider(businessId));
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(title: Text(business.valueOrNull?.name ?? '')),
+      // فى حاله التحميل او الخطا بنعرض AppBar عادى عشان المستخدم يعرف يرجع
+      appBar: business.hasValue ? null : AppBar(),
       body: AsyncView(
         value: business,
-        builder: (b) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // ---------- بيانات المكان ----------
-            AppCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(b.type.icon, color: scheme.primary),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(b.name, style: Theme.of(context).textTheme.titleLarge)),
-                  const Icon(Icons.star_rounded, color: Colors.amber),
-                  Text(b.ratingCount == 0 ? 'جديد' : '${b.ratingAvg.toStringAsFixed(1)} (${b.ratingCount})'),
-                ]),
-                const SizedBox(height: 8),
-                Row(children: [
-                  const Icon(Icons.location_on_outlined, size: 18),
-                  const SizedBox(width: 4),
-                  Expanded(child: Text('${b.city} — ${b.address}')),
-                ]),
-                if (b.phone != null) ...[
-                  const SizedBox(height: 4),
-                  Row(children: [const Icon(Icons.phone_outlined, size: 18), const SizedBox(width: 4), Text(b.phone!)]),
-                ],
-              ]),
+        onRetry: () => ref.invalidate(businessProvider(businessId)),
+        builder: (b) => CustomScrollView(slivers: [
+          SliverAppBar(
+            pinned: true,
+            expandedHeight: 270,
+            automaticallyImplyLeading: false,
+            leadingWidth: 68,
+            leading: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 16),
+              child: Center(
+                child: IconButton.filled(
+                  tooltip: context.l10n.back,
+                  style: IconButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    minimumSize: const Size(44, 44),
+                  ),
+                  // لو الصفحه اتفتحت من لينك مباشر مفيش صفحه نرجع لها، فبنروح للرئيسيه
+                  onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+              ),
             ),
-            const SizedBox(height: 16),
-
-            // ---------- الخدمات ----------
-            Text('الخدمات', style: Theme.of(context).textTheme.titleMedium),
-            AsyncView(
-              value: services,
-              builder: (list) => list.isEmpty
-                  ? const EmptyView(icon: Icons.design_services_outlined, message: 'لسه مفيش خدمات')
-                  : Column(children: [
-                      for (final s in list)
-                        AppCard(
-                          child: Row(children: [
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text(s.name, style: Theme.of(context).textTheme.titleSmall),
-                                Text('${s.durationMinutes} دقيقة • ${Fmt.money(s.price)}',
-                                    style: TextStyle(color: scheme.outline)),
-                              ]),
-                            ),
-                            FilledButton.tonal(
-                              // minimumSize صغير هنا لأن الثيم العام بيخلي الزراير بعرض الشاشة
-                              style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
-                              onPressed: () => context.push('/book/${b.id}/${s.id}'),
-                              child: const Text('احجز'),
-                            ),
-                          ]),
-                        ),
-                    ]),
-            ),
-            const SizedBox(height: 16),
-
-            // ---------- التقييمات ----------
-            Text('آراء العملاء', style: Theme.of(context).textTheme.titleMedium),
-            AsyncView(
-              value: reviews,
-              builder: (list) => list.isEmpty
-                  ? const Padding(padding: EdgeInsets.all(16), child: Text('لسه مفيش تقييمات — كن أول واحد يقيّم بعد زيارتك'))
-                  : Column(children: [
-                      for (final r in list)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(child: Text(r.rating.toString())),
-                          // '★' * r.rating = بنكرر النجمة بعدد التقييم
-                          title: Text('${r.customerName ?? 'عميل'}  ${'★' * r.rating}'),
-                          subtitle: r.comment == null ? null : Text(r.comment!),
-                        ),
-                    ]),
-            ),
-          ],
-        ),
+            flexibleSpace: FlexibleSpaceBar(background: BusinessCover(type: b.type, imageUrl: b.imageUrl, iconSize: 72)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 40),
+            sliver: SliverList.list(children: [
+              _Info(business: b),
+              const SizedBox(height: 28),
+              Text(context.l10n.services, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              AsyncView(
+                value: ref.watch(servicesProvider(businessId)),
+                onRetry: () => ref.invalidate(servicesProvider(businessId)),
+                builder: (list) => list.isEmpty
+                    ? EmptyView(icon: Icons.event_note_outlined, message: context.l10n.noServices)
+                    : Column(children: [
+                        for (final (i, s) in list.indexed) ...[
+                          if (i > 0) const Divider(),
+                          _ServiceRow(businessId: b.id, service: s),
+                        ],
+                      ]),
+              ),
+              const SizedBox(height: 28),
+              Text(context.l10n.reviews, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              AsyncView(
+                value: ref.watch(reviewsProvider(businessId)),
+                onRetry: () => ref.invalidate(reviewsProvider(businessId)),
+                builder: (list) => list.isEmpty
+                    ? Text(context.l10n.noReviews,
+                        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))
+                    : Column(children: [for (final r in list) _ReviewTile(review: r)]),
+              ),
+            ]),
+          ),
+        ]),
       ),
+    );
+  }
+}
+
+class _Info extends StatelessWidget {
+  const _Info({required this.business});
+  final Business business;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final b = business;
+
+    Widget line(IconData icon, Widget child) => Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            Icon(icon, size: 20, color: muted),
+            const SizedBox(width: 10),
+            Expanded(child: child),
+          ]),
+        );
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(l.pick(b.name, b.nameEn), style: theme.textTheme.headlineMedium?.copyWith(fontSize: 26)),
+      const SizedBox(height: 6),
+      Row(children: [
+        RatingLabel(business: b, showCount: true),
+        Text('  ·  ${l.businessTypeOne(b.type)}', style: TextStyle(color: muted)),
+      ]),
+      const SizedBox(height: 6),
+      line(Icons.place_outlined,
+          Text(l.fullAddress(b))),
+      if (b.phone != null && b.phone!.isNotEmpty)
+        line(
+          Icons.phone_outlined,
+          // رقم التليفون بيتكتب من الشمال لليمين حتى فى العربى، و بيفضل واقف جنب الايقونه
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(b.phone!, textDirection: TextDirection.ltr),
+          ),
+        ),
+      const SizedBox(height: 18),
+      SoftNote(icon: Icons.verified_user_outlined, text: l.depositNote(b.depositPolicy)),
+    ]);
+  }
+}
+
+class _ServiceRow extends StatelessWidget {
+  const _ServiceRow({required this.businessId, required this.service});
+  final String businessId;
+  final Service service;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final s = service;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.pick(s.name, s.nameEn), style: theme.textTheme.titleSmall?.copyWith(fontSize: 16)),
+            const SizedBox(height: 3),
+            Text(l.minutes(s.durationMinutes), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 3),
+            Text(l.money(s.price), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        FilledButton(
+          // minimumSize صغير هنا لأن الثيم العام بيخلي الزراير بعرض الشاشة
+          style: FilledButton.styleFrom(minimumSize: const Size(92, 46)),
+          onPressed: () => context.push('/book/$businessId/${s.id}'),
+          child: Text(l.book),
+        ),
+      ]),
+    );
+  }
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile({required this.review});
+  final Review review;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final r = review;
+    final name = l.pick(r.customerName, r.customerNameEn);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(name.isEmpty ? l.customer : name, style: Theme.of(context).textTheme.titleSmall)),
+          for (var i = 1; i <= 5; i++)
+            Icon(Icons.star_rounded, size: 18, color: i <= r.rating ? AppTheme.star : scheme.outlineVariant),
+        ]),
+        if (r.comment != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(r.comment!)),
+        Text(l.day(r.createdAt), style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+      ]),
     );
   }
 }

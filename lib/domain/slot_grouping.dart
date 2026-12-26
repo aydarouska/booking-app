@@ -1,15 +1,7 @@
 import '../data/models/booking.dart';
 
 /// فترات اليوم اللي بنقسم عليها المواعيد في شاشة الحجز (أسهل للعين من قايمة طويلة)
-enum DayPeriod {
-  morning('الصبح'),
-  afternoon('الضهر'),
-  evening('بالليل'),
-  lateNight('بعد نص الليل');
-
-  const DayPeriod(this.label);
-  final String label;
-}
+enum DayPeriod { morning, afternoon, evening, lateNight }
 
 DayPeriod periodOf(DateTime t) {
   final h = t.hour;

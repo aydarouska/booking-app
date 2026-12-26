@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/services/notification_service.dart';
-import '../../core/utils/formatters.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/business_cover.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/booking.dart';
 import '../../providers/providers.dart';
@@ -12,14 +15,15 @@ class MyBookingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final bookings = ref.watch(myBookingsProvider);
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('حجوزاتي'),
-          bottom: const TabBar(tabs: [Tab(text: 'الجاية'), Tab(text: 'السابقة')]),
+          title: Text(l.bookings),
+          bottom: TabBar(tabs: [Tab(text: l.upcoming), Tab(text: l.past)]),
         ),
         body: AsyncView(
           value: bookings,
@@ -30,8 +34,8 @@ class MyBookingsScreen extends ConsumerWidget {
               ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
             final past = list.where((b) => !b.isUpcoming).toList();
             return TabBarView(children: [
-              _list(context, ref, upcoming, 'مفيش حجوزات جاية — يلا احجز'),
-              _list(context, ref, past, 'لسه مفيش حجوزات سابقة'),
+              _list(ref, upcoming, l.noUpcoming, hint: l.noUpcomingHint, action: _findPlace(context)),
+              _list(ref, past, l.noPast),
             ]);
           },
         ),
@@ -39,12 +43,20 @@ class MyBookingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _list(BuildContext context, WidgetRef ref, List<Booking> items, String empty) {
-    if (items.isEmpty) return EmptyView(icon: Icons.event_busy, message: empty);
+  Widget _findPlace(BuildContext context) => FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+        onPressed: () => context.go('/'),
+        child: Text(context.l10n.findPlace),
+      );
+
+  Widget _list(WidgetRef ref, List<Booking> items, String empty, {String? hint, Widget? action}) {
+    if (items.isEmpty) {
+      return EmptyView(icon: Icons.calendar_today_outlined, message: empty, hint: hint, action: action);
+    }
     return RefreshIndicator(
       onRefresh: () => ref.refresh(myBookingsProvider.future),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         itemCount: items.length,
         itemBuilder: (_, i) => _BookingCard(booking: items[i]),
       ),
@@ -58,67 +70,83 @@ class _BookingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final b = booking;
+    final canReview = b.status == BookingStatus.completed && !b.hasReview;
+    final how = l.pick(b.depositInstructions, b.depositInstructionsEn);
+
     return AppCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(b.businessName ?? '', style: Theme.of(context).textTheme.titleMedium)),
-          Chip(
-            label: Text(b.status.label, style: const TextStyle(color: Colors.white)),
-            backgroundColor: b.status.color,
-            visualDensity: VisualDensity.compact,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: SizedBox(
+              width: 72,
+              height: 72,
+              child: BusinessCover(type: b.businessType, imageUrl: b.businessImageUrl, iconSize: 26),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.pick(b.businessName, b.businessNameEn), style: theme.textTheme.titleMedium),
+              Text(
+                '${l.pick(b.serviceName, b.serviceNameEn)}  ·  ${l.pick(b.resourceName, b.resourceNameEn)}',
+                style: TextStyle(color: muted),
+              ),
+              const SizedBox(height: 4),
+              Text(l.dayTime(b.startsAt), style: const TextStyle(fontWeight: FontWeight.w600)),
+            ]),
           ),
         ]),
-        Text('${b.serviceName ?? ''} • ${b.resourceName ?? ''}'),
-        Text(Fmt.dayTime(b.startsAt)),
-        if (b.source == 'waitlist') const Text('🎉 الميعاد ده جالك من قائمة الانتظار'),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          StatusPill(label: l.bookingStatus(b.status), color: b.status.color),
+          if (b.source == 'waitlist') StatusPill(label: l.fromWaitlist, color: AppTheme.palette.deep),
+        ]),
 
         // تعليمات العربون لو لسه مااتدفعش
         if (b.status == BookingStatus.pendingDeposit) ...[
-          const SizedBox(height: 8),
-          Text(
-            'ادفع العربون ${Fmt.money(b.depositAmount)} خلال 30 دقيقة من الحجز'
-            '${b.depositInstructions != null ? ' على: ${b.depositInstructions}' : ''}، '
-            'وصاحب المكان هيأكد.',
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          const SizedBox(height: 12),
+          SoftNote(
+            icon: Icons.payments_outlined,
+            text: l.payDeposit(l.money(b.depositAmount), how.isEmpty ? null : how),
           ),
         ],
-
-        const SizedBox(height: 8),
-        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-          if (b.isUpcoming)
-            TextButton.icon(
-              icon: const Icon(Icons.close),
-              label: const Text('إلغاء'),
-              onPressed: () => _cancel(context, ref),
-            ),
-          if (b.status == BookingStatus.completed && !b.hasReview)
-            TextButton.icon(
-              icon: const Icon(Icons.star_outline),
-              label: const Text('قيّم'),
-              onPressed: () => _review(context, ref),
-            ),
-        ]),
+        if (b.isUpcoming) ...[
+          const SizedBox(height: 14),
+          OutlinedButton(onPressed: () => _cancel(context, ref), child: Text(l.cancelBooking)),
+        ],
+        if (canReview) ...[
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.star_rounded, color: AppTheme.star),
+            label: Text(l.rate),
+            onPressed: () => _review(context, ref),
+          ),
+        ],
       ]),
     );
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
     // تحذير لو الإلغاء متأخر لأنه هيأثر على درجة الالتزام (درع الغياب)
-    final warning = booking.isLateCancellation
-        ? '⚠️ فاضل أقل من 3 ساعات على الميعاد، والإلغاء المتأخر بيقلل درجة التزامك وممكن يزود العربون عليك بعدين.'
-        : 'الميعاد هيتعرض أوتوماتيك على أول حد في قائمة الانتظار.';
+    final l = context.l10n;
+    final warning = booking.isLateCancellation ? l.cancelLate : l.cancelEarly;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('متأكد إنك عايز تلغي؟'),
+        title: Text(l.cancelTitle),
         content: Text(warning),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لأ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.keepIt)),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('الغي'),
+            child: Text(l.cancelBooking),
           ),
         ],
       ),
@@ -128,13 +156,14 @@ class _BookingCard extends ConsumerWidget {
       await ref.read(bookingRepoProvider).cancel(booking.id);
       await NotificationService.instance.cancelBookingReminders(booking.id);
       ref.invalidate(myBookingsProvider);
-      if (context.mounted) showSnack(context, 'اتلغى الحجز');
+      if (context.mounted) showSnack(context, l.cancelled);
     } catch (e) {
-      if (context.mounted) showSnack(context, friendlyError(e));
+      if (context.mounted) showSnack(context, l.error(e));
     }
   }
 
   Future<void> _review(BuildContext context, WidgetRef ref) async {
+    final l = context.l10n;
     int rating = 5;
     final comment = TextEditingController();
     final ok = await showDialog<bool>(
@@ -142,23 +171,26 @@ class _BookingCard extends ConsumerWidget {
       // StatefulBuilder: عشان النجوم تتحدث جوه الـ Dialog من غير ما نعمل ويدجت منفصلة
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('قيّم ${booking.businessName ?? ''}'),
+          title: Text(l.rateTitle(l.pick(booking.businessName, booking.businessNameEn))),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var i = 1; i <= 5; i++)
                 IconButton(
-                  icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: Colors.amber, size: 32),
+                  // 5 نجوم لازم يدخلوا فى عرض الـ Dialog على الموبايلات الصغيره
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                  icon: Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, color: AppTheme.star, size: 32),
                   onPressed: () => setState(() => rating = i),
                 ),
             ]),
-            TextField(controller: comment, maxLines: 3, decoration: const InputDecoration(hintText: 'اكتب رأيك (اختياري)')),
+            TextField(controller: comment, maxLines: 3, decoration: InputDecoration(hintText: l.commentHint)),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('بعدين')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.later)),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('ابعت'),
+              child: Text(l.send),
             ),
           ],
         ),
@@ -174,9 +206,9 @@ class _BookingCard extends ConsumerWidget {
           );
       ref.invalidate(myBookingsProvider);
       ref.invalidate(reviewsProvider(booking.businessId));
-      if (context.mounted) showSnack(context, 'شكراً على تقييمك 🌟');
+      if (context.mounted) showSnack(context, l.thanksForReview);
     } catch (e) {
-      if (context.mounted) showSnack(context, friendlyError(e));
+      if (context.mounted) showSnack(context, l.error(e));
     }
   }
 }

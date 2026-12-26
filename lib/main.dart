@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/l10n/locale_controller.dart';
 import 'core/services/notification_service.dart';
 
 Future<void> main() async {
@@ -16,11 +18,18 @@ Future<void> main() async {
 
   await Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey);
 
-  // بيانات أسماء الأيام والشهور بالعربي (للتقويم وتنسيق التواريخ)
+  // بيانات أسماء الأيام والشهور باللغتين (لتنسيق التواريخ)
   await initializeDateFormatting('ar');
+  await initializeDateFormatting('en');
 
   await NotificationService.instance.init();
 
+  // بنحمل اللغه المحفوظه قبل اول شاشه عشان التطبيق مايفتحش بلغه و يقلب للتانيه
+  final prefs = await SharedPreferences.getInstance();
+
   // ProviderScope = المكان اللي Riverpod بيحفظ فيه كل الحالات (state) بتاعة التطبيق
-  runApp(const ProviderScope(child: HagzyApp()));
+  runApp(ProviderScope(
+    overrides: [sharedPrefsProvider.overrideWithValue(prefs)],
+    child: const HagzyApp(),
+  ));
 }

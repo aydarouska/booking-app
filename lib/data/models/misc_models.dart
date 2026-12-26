@@ -1,32 +1,36 @@
 import 'business.dart';
 
 class Review {
-  const Review({required this.rating, this.comment, required this.createdAt, this.customerName});
+  const Review({required this.rating, this.comment, required this.createdAt, this.customerName, this.customerNameEn});
 
   final int rating;
   final String? comment;
   final DateTime createdAt;
   final String? customerName;
+  final String? customerNameEn;
 
   factory Review.fromMap(Map<String, dynamic> m) => Review(
         rating: (m['rating'] as num).toInt(),
         comment: m['comment'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String).toLocal(),
         customerName: (m['profiles'] as Map<String, dynamic>?)?['full_name'] as String?,
+        customerNameEn: (m['profiles'] as Map<String, dynamic>?)?['full_name_en'] as String?,
       );
 }
 
 class Profile {
-  const Profile({required this.id, required this.fullName, this.phone, required this.isOwner});
+  const Profile({required this.id, required this.fullName, this.fullNameEn, this.phone, required this.isOwner});
 
   final String id;
   final String fullName;
+  final String? fullNameEn;
   final String? phone;
   final bool isOwner;
 
   factory Profile.fromMap(Map<String, dynamic> m) => Profile(
         id: m['id'] as String,
         fullName: (m['full_name'] ?? '') as String,
+        fullNameEn: m['full_name_en'] as String?,
         phone: m['phone'] as String?,
         isOwner: m['role'] == 'owner',
       );
@@ -53,6 +57,9 @@ class AppNotification {
 
   bool get isWaitlistOffer => kind == 'waitlist_offer';
   String? get waitlistId => payload['waitlist_id'] as String?;
+
+  // ميعاد الحجز لو موجود فى ال payload، الاشعارات القديمه مفيهاش الحقل ده
+  DateTime? get startsAt => DateTime.tryParse('${payload['starts_at']}')?.toLocal();
 
   factory AppNotification.fromMap(Map<String, dynamic> m) => AppNotification(
         id: m['id'] as String,
@@ -104,7 +111,7 @@ class BusinessStats {
   final double savedRevenue;
   final List<({DateTime day, int count})> daily;
   final List<({int hour, int count})> peakHours;
-  final List<({String name, int count})> byService;
+  final List<({String name, String? nameEn, int count})> byService;
 
   /// نسبة الغياب من الحجوزات اللي ميعادها جه فعلاً (completed + no_show)
   /// لو مفيش ولا واحدة، النسبة صفر بدل القسمة على صفر
@@ -133,7 +140,7 @@ class BusinessStats {
           .map((e) => (hour: (e['hour'] as num).toInt(), count: (e['count'] as num).toInt()))
           .toList(),
       byService: list('by_service')
-          .map((e) => (name: e['name'] as String, count: (e['count'] as num).toInt()))
+          .map((e) => (name: e['name'] as String, nameEn: e['name_en'] as String?, count: (e['count'] as num).toInt()))
           .toList(),
     );
   }

@@ -1,7 +1,7 @@
 name: hagzy
 description: "حجزي — تطبيق حجوزات للعيادات والصالونات والملاعب مع ميزة درع الغياب"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -20,8 +20,8 @@ dependencies:
   go_router: ^14.6.0
   # تنسيق التواريخ والأرقام بالعربي — "any" عشان Flutter نفسه بيحدد النسخة
   intl: any
-  # التقويم في شاشة الحجز
-  table_calendar: ^3.1.2
+  # حفظ اللغة اللي المستخدم اختارها على الجهاز
+  shared_preferences: ^2.3.0
   # الرسوم البيانية في لوحة التحكم
   fl_chart: ^0.69.0
   # التذكير قبل الميعاد (إشعار على الموبايل نفسه — مش محتاج Firebase)
@@ -35,3 +35,25 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Inter للإنجليزي و IBM Plex Sans Arabic للعربي (الاتنين رخصة OFL المفتوحة)
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.otf
+        - asset: assets/fonts/Inter-Medium.otf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.otf
+          weight: 700
+        - asset: assets/fonts/Inter-ExtraBold.otf
+          weight: 800
+    - family: PlexArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700

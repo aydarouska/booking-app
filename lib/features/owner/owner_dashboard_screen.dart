@@ -4,9 +4,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
-import '../../core/utils/formatters.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/booking.dart';
 import '../../data/models/business.dart';
@@ -28,11 +28,19 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final businesses = ref.watch(ownerBusinessesProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('لوحة التحكم'),
-        actions: [IconButton(tooltip: 'مكان جديد', icon: const Icon(Icons.add_business), onPressed: () => context.push('/owner/new'))],
+        title: Text(l.dashboard),
+        actions: [
+          IconButton(
+            tooltip: l.addPlace,
+            icon: const Icon(Icons.add_business_outlined),
+            onPressed: () => context.push('/owner/new'),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: AsyncView(
         value: businesses,
@@ -40,27 +48,19 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
         builder: (list) {
           if (list.isEmpty) {
             return EmptyView(
-              icon: Icons.storefront,
-              message: 'لسه ماضفتش مكانك',
-              action: FilledButton.icon(
-                icon: const Icon(Icons.add),
-                label: const Text('ضيف مكانك'),
+              icon: Icons.storefront_outlined,
+              message: l.noOwnedPlaces,
+              hint: l.noOwnedPlacesHint,
+              action: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                 onPressed: () => context.push('/owner/new'),
+                child: Text(l.addPlace),
               ),
             );
           }
           // لو المكان المختار اتمسح أو أول مرة → أول مكان
           final business = list.firstWhere((b) => b.id == _businessId, orElse: () => list.first);
           return _body(list, business);
-        },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('خدمة'),
-        onPressed: () {
-          final list = ref.read(ownerBusinessesProvider).valueOrNull;
-          if (list == null || list.isEmpty) return;
-          _addService(list.firstWhere((b) => b.id == _businessId, orElse: () => list.first));
         },
       ),
     );
@@ -71,40 +71,52 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
     final dayKey = DateTime(_day.year, _day.month, _day.day);
     final dayBookings = ref.watch(ownerDayBookingsProvider((businessId: business.id, day: dayKey)));
 
+    final l = context.l10n;
+    final theme = Theme.of(context);
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(statsProvider);
         ref.invalidate(ownerDayBookingsProvider);
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (list.length > 1)
             DropdownButtonFormField<String>(
-              value: business.id,
-              decoration: const InputDecoration(labelText: 'المكان'),
-              items: [for (final b in list) DropdownMenuItem(value: b.id, child: Text(b.name))],
+              initialValue: business.id,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: l.place),
+              items: [
+                for (final b in list) DropdownMenuItem(value: b.id, child: Text(l.pick(b.name, b.nameEn))),
+              ],
               onChanged: (v) => setState(() => _businessId = v),
-            ),
-          const SizedBox(height: 8),
+            )
+          else
+            Text(l.pick(business.name, business.nameEn), style: theme.textTheme.titleMedium),
+          const SizedBox(height: 14),
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 7, label: Text('أسبوع')),
-              ButtonSegment(value: 30, label: Text('شهر')),
-              ButtonSegment(value: 90, label: Text('3 شهور')),
+            showSelectedIcon: false,
+            segments: [
+              for (final d in const [7, 30, 90]) ButtonSegment(value: d, label: Text(l.rangeLabel(d))),
             ],
             selected: {_days},
             onSelectionChanged: (s) => setState(() => _days = s.first),
           ),
-          const SizedBox(height: 12),
-          AsyncView(value: stats, builder: (s) => _StatsSection(stats: s)),
           const SizedBox(height: 16),
+          AsyncView(value: stats, onRetry: () => ref.invalidate(statsProvider), builder: (s) => _StatsSection(stats: s)),
+          const SizedBox(height: 28),
 
           // ---------- حجوزات يوم ----------
           Row(children: [
-            Expanded(child: Text('حجوزات ${Fmt.day(_day)}', style: Theme.of(context).textTheme.titleMedium)),
-            IconButton(
-              icon: const Icon(Icons.calendar_month),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.schedule, style: theme.textTheme.titleLarge),
+                Text(l.day(_day), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              ]),
+            ),
+            IconButton.outlined(
+              tooltip: l.pickDay,
+              icon: const Icon(Icons.calendar_month_outlined),
               onPressed: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -116,11 +128,23 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
               },
             ),
           ]),
+          const SizedBox(height: 12),
           AsyncView(
             value: dayBookings,
+            onRetry: () => ref.invalidate(ownerDayBookingsProvider),
             builder: (items) => items.isEmpty
-                ? const Padding(padding: EdgeInsets.all(16), child: Text('مفيش حجوزات اليوم ده'))
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(l.noBookingsThatDay, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                  )
                 : Column(children: [for (final b in items) _OwnerBookingTile(booking: b)]),
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(l.addService),
+            onPressed: () => _addService(business),
           ),
         ],
       ),
@@ -128,26 +152,27 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   }
 
   Future<void> _addService(Business business) async {
+    final l = context.l10n;
     final name = TextEditingController();
     final duration = TextEditingController(text: '30');
     final price = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('خدمة جديدة'),
+        title: Text(l.addService),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الخدمة')),
+          TextField(controller: name, decoration: InputDecoration(labelText: l.serviceName)),
           const SizedBox(height: 8),
-          TextField(controller: duration, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'المدة بالدقايق')),
+          TextField(controller: duration, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l.durationMin)),
           const SizedBox(height: 8),
-          TextField(controller: price, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'السعر')),
+          TextField(controller: price, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l.priceEgp)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حفظ'),
+            child: Text(l.save),
           ),
         ],
       ),
@@ -156,15 +181,15 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
     final d = int.tryParse(duration.text);
     final p = double.tryParse(price.text);
     if (name.text.trim().isEmpty || d == null || p == null) {
-      if (mounted) showSnack(context, 'اكتب الاسم والمدة والسعر صح');
+      if (mounted) showSnack(context, l.serviceInvalid);
       return;
     }
     try {
       await ref.read(ownerRepoProvider).addService(businessId: business.id, name: name.text.trim(), durationMinutes: d, price: p);
       ref.invalidate(servicesProvider(business.id));
-      if (mounted) showSnack(context, 'اتضافت الخدمة ✅');
+      if (mounted) showSnack(context, l.serviceAdded);
     } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e));
+      if (mounted) showSnack(context, context.l10n.error(e));
     }
   }
 }
@@ -178,53 +203,59 @@ class _StatsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final s = stats;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      // GridView جوه ListView: shrinkWrap + NeverScrollable عشان مايتخانقوش على السكرول
-      GridView.count(
-        crossAxisCount: 2,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 1.7,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        children: [
-          _StatCard(icon: Icons.event, label: 'الحجوزات', value: '${s.total}'),
-          _StatCard(icon: Icons.payments, label: 'الإيراد', value: Fmt.money(s.revenue)),
-          _StatCard(
-            icon: Icons.person_off,
-            label: 'نسبة الغياب',
-            // * 100 وtoStringAsFixed(0) = 0.125 → "13%"
-            value: '${(s.noShowRate * 100).toStringAsFixed(0)}%',
-            color: s.noShowRate > 0.15 ? Colors.red : null,
+      // الايراد هو اهم رقم لـ صاحب المكان، فبياخد كارت كحلى بعرض الشاشه
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(color: AppTheme.palette.deep, borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.statRevenue, style: TextStyle(color: Colors.white.withAlpha(210))),
+          const SizedBox(height: 4),
+          Text(
+            l.money(s.revenue),
+            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32),
           ),
-          // ⭐ الرقم اللي بيبيع الميزة: مواعيد كانت هتضيع واتنقذت
-          _StatCard(
-            icon: Icons.shield,
-            label: 'مواعيد اتنقذت',
-            value: '${s.savedByWaitlist}',
-            sub: s.savedRevenue > 0 ? Fmt.money(s.savedRevenue) : null,
-            color: Colors.green,
-          ),
-        ],
+        ]),
       ),
-      const SizedBox(height: 16),
-      Text('الحجوزات يوم بيوم', style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: 8),
-      SizedBox(height: 180, child: _DailyChart(points: s.daily)),
-      const SizedBox(height: 16),
-      Text('أوقات الذروة', style: Theme.of(context).textTheme.titleSmall),
-      const SizedBox(height: 8),
-      SizedBox(height: 180, child: _PeakHoursChart(points: s.peakHours)),
+      const SizedBox(height: 10),
+      // IntrinsicHeight: عشان التلات كروت يبقوا نفس الطول حتى لو اسم واحد فيهم نزل سطرين
+      IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(child: _StatCard(label: l.statBookings, value: '${s.total}')),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _StatCard(
+              label: l.statNoShow,
+              // * 100 وtoStringAsFixed(0) = 0.125 → "13%"
+              value: '${(s.noShowRate * 100).toStringAsFixed(0)}%',
+              color: s.noShowRate > 0.15 ? Theme.of(context).colorScheme.error : null,
+            ),
+          ),
+          const SizedBox(width: 10),
+          // ⭐ الرقم اللي بيبيع الميزة: مواعيد كانت هتضيع واتنقذت
+          Expanded(child: _StatCard(label: l.statSaved, value: '${s.savedByWaitlist}')),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      _ChartCard(title: l.dailyBookings, child: _DailyChart(points: s.daily)),
+      const SizedBox(height: 10),
+      _ChartCard(title: l.peakHours, child: _PeakHoursChart(points: s.peakHours)),
       if (s.byService.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        Text('الأكتر طلباً', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 28),
+        Text(l.topServices, style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 4),
         for (final row in s.byService.take(5))
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(row.name),
-            trailing: Text('${row.count} حجز'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Row(children: [
+              Expanded(child: Text(l.pick(row.name, row.nameEn), style: Theme.of(context).textTheme.titleSmall)),
+              Text(
+                l.bookingsCount(row.count),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ]),
           ),
       ],
     ]);
@@ -232,27 +263,50 @@ class _StatsSection extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({required this.icon, required this.label, required this.value, this.sub, this.color});
-  final IconData icon;
+  const _StatCard({required this.label, required this.value, this.color});
   final String label;
   final String value;
-  final String? sub;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
     return AppCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Row(children: [Icon(icon, size: 18, color: c), const SizedBox(width: 6), Text(label)]),
-        const SizedBox(height: 4),
-        FittedBox(child: Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: c))),
-        if (sub != null) Text(sub!, style: const TextStyle(fontSize: 12)),
-      ]),
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(fontSize: 13, height: 1.3, color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 8),
+          Text(value, style: theme.textTheme.titleLarge?.copyWith(color: color)),
+        ],
+      ),
     );
   }
 }
+
+// هو كارت موحد لـ اى رسم بيانى بعنوان فوقه
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        margin: EdgeInsets.zero,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 18),
+          // الوقت بيتقرا من الشمال لليمين فى الرسم حتى لو التطبيق عربى
+          SizedBox(height: 170, child: Directionality(textDirection: TextDirection.ltr, child: child)),
+        ]),
+      );
+}
+
+// شكل الرقم اللى بيظهر لما المستخدم يلمس الرسم
+const _tooltipStyle = TextStyle(color: Colors.white, fontWeight: FontWeight.w700);
 
 class _DailyChart extends StatelessWidget {
   const _DailyChart({required this.points});
@@ -260,7 +314,7 @@ class _DailyChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) return const Center(child: Text('مفيش بيانات لسه'));
+    if (points.isEmpty) return Center(child: Text(context.l10n.noData));
     final color = Theme.of(context).colorScheme.primary;
     // الرسم بيحتاج x رقم: بنستخدم ترتيب النقطة (0، 1، 2...) ونكتب التاريخ تحتها
     final spots = [for (var i = 0; i < points.length; i++) FlSpot(i.toDouble(), points[i].count.toDouble())];
@@ -268,23 +322,36 @@ class _DailyChart extends StatelessWidget {
     final labelEvery = math.max(1, (points.length / 5).ceil());
 
     return LineChart(LineChartData(
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipColor: (_) => AppTheme.palette.deep,
+          fitInsideHorizontally: true,
+          fitInsideVertically: true,
+          getTooltipItems: (spots) => [
+            for (final s in spots) LineTooltipItem('${s.y.toInt()}', _tooltipStyle),
+          ],
+        ),
+      ),
       minY: 0,
       gridData: const FlGridData(show: true, drawVerticalLine: false),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28)),
+        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, interval: 1)),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 24,
+            reservedSize: 28,
             interval: 1,
             getTitlesWidget: (value, meta) {
               final i = value.toInt();
               // نتجاهل القيم اللي مش أرقام صحيحة أو برا الحدود أو مش من النقط اللي هنكتبها
               if (value != i || i < 0 || i >= points.length || i % labelEvery != 0) return const SizedBox.shrink();
-              return Text(DateFormat('d/M').format(points[i].day), style: const TextStyle(fontSize: 10));
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('${points[i].day.day}/${points[i].day.month}', style: const TextStyle(fontSize: 11)),
+              );
             },
           ),
         ),
@@ -311,27 +378,40 @@ class _PeakHoursChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) return const Center(child: Text('مفيش بيانات لسه'));
+    if (points.isEmpty) return Center(child: Text(context.l10n.noData));
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     // أعلى عمود بلون مختلف عشان صاحب المكان يشوف ساعة الذروة على طول
     final maxCount = points.map((p) => p.count).reduce(math.max);
 
     return BarChart(BarChartData(
+      barTouchData: BarTouchData(
+        touchTooltipData: BarTouchTooltipData(
+          getTooltipColor: (_) => AppTheme.palette.deep,
+          fitInsideVertically: true,
+          getTooltipItem: (_, __, rod, ___) => BarTooltipItem('${rod.toY.toInt()}', _tooltipStyle),
+        ),
+      ),
       gridData: const FlGridData(show: false),
       borderData: FlBorderData(show: false),
       titlesData: FlTitlesData(
         topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28)),
+        leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 28, interval: 1)),
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
-            reservedSize: 24,
-            // x هنا هو الساعة نفسها (0-23)، فبنحولها لشكل 12 ساعة: 13 → "1م"
+            reservedSize: 28,
+            // x هنا هو الساعة نفسها (0-23)، فبنحولها لشكل 12 ساعة: 13 → "1pm"
             getTitlesWidget: (value, meta) {
-              final h = value.toInt();
-              final h12 = h % 12 == 0 ? 12 : h % 12;
-              return Text('$h12${h < 12 ? 'ص' : 'م'}', style: const TextStyle(fontSize: 10));
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l.hour(value.toInt()),
+                  textDirection: l.isAr ? TextDirection.rtl : TextDirection.ltr,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              );
             },
           ),
         ),
@@ -343,7 +423,7 @@ class _PeakHoursChart extends StatelessWidget {
               toY: p.count.toDouble(),
               width: 14,
               borderRadius: BorderRadius.circular(4),
-              color: p.count == maxCount ? scheme.tertiary : scheme.primary,
+              color: p.count == maxCount ? scheme.primary : scheme.tertiary,
             ),
           ]),
       ],
@@ -362,39 +442,55 @@ class _OwnerBookingTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final b = booking;
     final started = !b.startsAt.isAfter(DateTime.now());
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final owner = ref.read(ownerRepoProvider);
+    final actions = <Widget>[
+      if (b.status == BookingStatus.pendingDeposit)
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 44)),
+          onPressed: () => _run(context, ref, () => owner.confirmDeposit(b.id)),
+          child: Text(l.confirmDeposit),
+        ),
+      // "جه" و"ماجاش" بيظهروا بس بعد ما الميعاد يبدأ (نفس شرط السيرفر)
+      if (b.status.isActive && started) ...[
+        OutlinedButton(
+          onPressed: () => _run(context, ref, () => owner.setStatus(b.id, BookingStatus.completed)),
+          child: Text(l.showedUp),
+        ),
+        OutlinedButton(
+          onPressed: () => _run(context, ref, () => owner.setStatus(b.id, BookingStatus.noShow)),
+          child: Text(l.didNotShow),
+        ),
+      ],
+      if (b.status.isActive && !started)
+        OutlinedButton(
+          onPressed: () => _run(context, ref, () => ref.read(bookingRepoProvider).cancel(b.id)),
+          child: Text(l.cancelBooking),
+        ),
+    ];
+
     return AppCard(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(Fmt.time(b.startsAt), style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(width: 8),
-          Expanded(child: Text('${b.customerName ?? ''} • ${b.serviceName ?? ''}')),
-          Chip(
-            label: Text(b.status.label, style: const TextStyle(color: Colors.white, fontSize: 12)),
-            backgroundColor: b.status.color,
-            visualDensity: VisualDensity.compact,
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.time(b.startsAt), style: theme.textTheme.titleMedium),
+              const SizedBox(height: 2),
+              Text(
+                '${l.pick(b.customerName, b.customerNameEn)}  ·  ${l.pick(b.serviceName, b.serviceNameEn)}',
+              ),
+            ]),
           ),
+          StatusPill(label: l.bookingStatus(b.status), color: b.status.color),
         ]),
-        if (b.customerPhone != null) Text('📞 ${b.customerPhone}'),
-        if (b.notes != null) Text('📝 ${b.notes}'),
-        if (b.depositAmount > 0) Text('العربون: ${Fmt.money(b.depositAmount)} ${b.depositPaid ? '✅ اتدفع' : '⏳ مااتدفعش'}'),
-        if (b.source == 'waitlist') const Text('🛡️ اتنقذ من قائمة الانتظار'),
-        Wrap(spacing: 8, children: [
-          if (b.status == BookingStatus.pendingDeposit)
-            OutlinedButton(onPressed: () => _run(context, ref, () => ref.read(ownerRepoProvider).confirmDeposit(b.id)), child: const Text('أكّد العربون')),
-          // "جه" و"ماجاش" بيظهروا بس بعد ما الميعاد يبدأ (نفس شرط السيرفر)
-          if (b.status.isActive && started) ...[
-            OutlinedButton(
-              onPressed: () => _run(context, ref, () => ref.read(ownerRepoProvider).setStatus(b.id, BookingStatus.completed)),
-              child: const Text('جه ✅'),
-            ),
-            OutlinedButton(
-              onPressed: () => _run(context, ref, () => ref.read(ownerRepoProvider).setStatus(b.id, BookingStatus.noShow)),
-              child: const Text('ماجاش ❌'),
-            ),
-          ],
-          if (b.status.isActive && !started)
-            TextButton(onPressed: () => _run(context, ref, () => ref.read(bookingRepoProvider).cancel(b.id)), child: const Text('إلغاء')),
-        ]),
+        if (b.customerPhone != null) Text(b.customerPhone!, style: muted, textDirection: TextDirection.ltr),
+        if (b.notes != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(b.notes!)),
+        if (b.depositAmount > 0) Text(l.depositLine(l.money(b.depositAmount), b.depositPaid), style: muted),
+        if (b.source == 'waitlist') Text(l.fromWaitlist, style: muted),
+        if (actions.isNotEmpty) ...[const SizedBox(height: 12), Wrap(spacing: 8, runSpacing: 8, children: actions)],
       ]),
     );
   }
@@ -405,7 +501,7 @@ class _OwnerBookingTile extends ConsumerWidget {
       ref.invalidate(ownerDayBookingsProvider);
       ref.invalidate(statsProvider);
     } catch (e) {
-      if (context.mounted) showSnack(context, friendlyError(e));
+      if (context.mounted) showSnack(context, context.l10n.error(e));
     }
   }
 }

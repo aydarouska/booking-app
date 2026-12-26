@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/l10n.dart';
+
 /// =====================================================================
 /// التذكير قبل الميعاد
 /// =====================================================================
@@ -35,15 +37,16 @@ class NotificationService {
         ?.requestNotificationsPermission();
   }
 
-  static const _details = NotificationDetails(
+  // تم تعديلها من const الى داله عشان اسم القناه يتكتب بلغه المستخدم
+  NotificationDetails _details(L10n l) => NotificationDetails(
     android: AndroidNotificationDetails(
       'booking_reminders',
-      'تذكير المواعيد',
-      channelDescription: 'تذكير قبل ميعاد الحجز',
+      l.reminderChannel,
+      channelDescription: l.reminderChannelHint,
       importance: Importance.high,
       priority: Priority.high,
     ),
-    iOS: DarwinNotificationDetails(),
+    iOS: const DarwinNotificationDetails(),
   );
 
   /// رقم الإشعار لازم يكون int، فبنطلعه من رقم الحجز (uuid نص)
@@ -52,14 +55,15 @@ class NotificationService {
   int _id(String bookingId, int which) => ((bookingId.hashCode & 0x0FFFFFFF) * 10) + which;
 
   Future<void> scheduleBookingReminders({
+    required L10n l10n,
     required String bookingId,
     required String placeName,
     required DateTime startsAt,
   }) async {
     if (kIsWeb) return;
     final reminders = <(int, Duration, String)>[
-      (1, const Duration(days: 1), 'عندك ميعاد بكرة في $placeName'),
-      (2, const Duration(hours: 2), 'ميعادك في $placeName كمان ساعتين ⏰'),
+      (1, const Duration(days: 1), l10n.reminderDay(placeName)),
+      (2, const Duration(hours: 2), l10n.reminderHours(placeName)),
     ];
     for (final (which, before, title) in reminders) {
       final at = startsAt.subtract(before);
@@ -68,9 +72,9 @@ class NotificationService {
       await _plugin.zonedSchedule(
         _id(bookingId, which),
         title,
-        'لو مش هتقدر تيجي، الغي من التطبيق عشان حد تاني ياخد الميعاد 🙏',
+        l10n.reminderBody,
         tz.TZDateTime.from(at, tz.local),
-        _details,
+        _details(l10n),
         // inexact = مش محتاج إذن "المنبه الدقيق" في أندرويد 14 — فرق دقيقة أو اتنين مش مشكلة
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,

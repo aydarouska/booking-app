@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/router/app_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/language_toggle.dart';
 import '../../providers/providers.dart';
 
 /// شاشة واحدة للدخول وعمل حساب جديد (بنبدّل بينهم بزرار)
@@ -47,7 +51,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
         // لو "Confirm email" شغال في Supabase، الحساب بيتعمل بس من غير جلسة لحد ما يأكد الإيميل
         if (ref.read(supabaseProvider).auth.currentSession == null && mounted) {
-          showSnack(context, 'اتعمل الحساب ✅ افتح الإيميل وأكّد، وبعدين ادخل');
+          showSnack(context, context.l10n.accountCreated);
           setState(() => _isSignUp = false);
         }
       } else {
@@ -55,7 +59,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
       // مش محتاجين نعمل navigate — الـ router بيسمع تغيير حالة الدخول وبيحولنا لوحده
     } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e));
+      if (mounted) showSnack(context, context.l10n.error(e));
     } finally {
       // mounted: نتأكد إن الشاشة لسه موجودة قبل setState (ممكن تكون اتقفلت بعد الدخول)
       if (mounted) setState(() => _loading = false);
@@ -70,106 +74,144 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _password.text = 'Demo@12345';
     // لو كان مفتوح على "حساب جديد" نرجّعه لوضع الدخول عشان _submit تعمل signIn مش signUp
     setState(() => _isSignUp = false);
+    // بناخد ال router قبل الدخول لان الشاشه دى بتتقفل اول ما الدخول ينجح
+    final router = ref.read(routerProvider);
+    final auth = ref.read(supabaseProvider).auth;
     await _submit();
+    // صاحب المكان بيدخل على لوحه التحكم على طول عشان يشوف اهم حاجه تخصه
+    if (owner && auth.currentSession != null) router.go('/owner');
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Icon(Icons.event_available, size: 72, color: scheme.primary),
-                const SizedBox(height: 8),
-                Text('حجزي', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
-                Text('احجز دكتورك، الكوافير، أو الملعب في ثواني',
-                    textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
-                const SizedBox(height: 32),
-                if (_isSignUp) ...[
-                  TextFormField(
-                    controller: _name,
-                    decoration: const InputDecoration(labelText: 'الاسم', prefixIcon: Icon(Icons.person_outline)),
-                    validator: (v) => (v == null || v.trim().length < 2) ? 'اكتب اسمك' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'رقم الموبايل', prefixIcon: Icon(Icons.phone_outlined)),
-                    // رقم مصري: 11 رقم ويبدأ بـ 01
-                    validator: (v) => RegExp(r'^01\d{9}$').hasMatch(v?.trim() ?? '') ? null : 'رقم موبايل مصري صحيح (11 رقم)',
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(labelText: 'الإيميل', prefixIcon: Icon(Icons.email_outlined)),
-                  validator: (v) => (v != null && v.contains('@')) ? null : 'إيميل غير صحيح',
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _password,
-                  obscureText: true,
-                  textDirection: TextDirection.ltr,
-                  decoration: const InputDecoration(labelText: 'الباسورد', prefixIcon: Icon(Icons.lock_outline)),
-                  validator: (v) => (v != null && v.length >= 6) ? null : '6 حروف على الأقل',
-                ),
-                if (_isSignUp) ...[
-                  const SizedBox(height: 16),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('أنا عميل'), icon: Icon(Icons.person)),
-                      ButtonSegment(value: true, label: Text('صاحب مكان'), icon: Icon(Icons.store)),
-                    ],
-                    selected: {_isOwner},
-                    onSelectionChanged: (s) => setState(() => _isOwner = s.first),
-                  ),
-                ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(_isSignUp ? 'اعمل حساب' : 'دخول'),
-                ),
-                TextButton(
-                  onPressed: () => setState(() => _isSignUp = !_isSignUp),
-                  child: Text(_isSignUp ? 'عندك حساب؟ ادخل' : 'أول مرة؟ اعمل حساب جديد'),
-                ),
-                const SizedBox(height: 8),
-                const Divider(),
-                Text('أو جرّب التطبيق على طول بحساب تجريبي',
-                    textAlign: TextAlign.center, style: TextStyle(color: scheme.outline)),
-                const SizedBox(height: 8),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _loading ? null : () => _demoLogin(owner: false),
-                      icon: const Icon(Icons.person),
-                      label: const Text('جرّب كعميل'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _loading ? null : () => _demoLogin(owner: true),
-                      icon: const Icon(Icons.store),
-                      label: const Text('جرّب كصاحب مكان'),
-                    ),
-                  ),
-                ]),
-              ]),
-            ),
+      body: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // ---------- الهيدر ----------
+          Container(
+            color: AppTheme.palette.deep,
+            padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 20, 24, 36),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Wordmark(), LanguageToggle()]),
+              const SizedBox(height: 36),
+              Text(l.tagline, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32)),
+            ]),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              // ---------- التجربه بضغطه واحده ----------
+              Text(l.tryDemo, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 2),
+              Text(l.tryDemoHint, style: TextStyle(color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 14),
+              _demoCard(Icons.search_rounded, l.asCustomer, l.asCustomerHint, owner: false),
+              const SizedBox(height: 10),
+              _demoCard(Icons.insights_rounded, l.asOwner, l.asOwnerHint, owner: true),
+              const SizedBox(height: 28),
+              Row(children: [
+                const Expanded(child: Divider()),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(l.orUseAccount, style: TextStyle(color: scheme.onSurfaceVariant)),
+                ),
+                const Expanded(child: Divider()),
+              ]),
+              const SizedBox(height: 24),
+              _form(l),
+            ]),
+          ),
+        ]),
       ),
+    );
+  }
+
+  Widget _demoCard(IconData icon, String title, String hint, {required bool owner}) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return AppCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(14),
+      onTap: _loading ? null : () => _demoLogin(owner: owner),
+      child: Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: owner ? scheme.secondary : scheme.primary,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, color: owner ? scheme.onSecondary : scheme.onPrimary),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: theme.textTheme.titleMedium),
+            Text(hint, style: TextStyle(color: scheme.onSurfaceVariant)),
+          ]),
+        ),
+        const Icon(Icons.chevron_right),
+      ]),
+    );
+  }
+
+  Widget _form(L10n l) {
+    return Form(
+      key: _formKey,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_isSignUp) ...[
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: false, label: Text(l.iAmCustomer)),
+              ButtonSegment(value: true, label: Text(l.iAmOwner)),
+            ],
+            selected: {_isOwner},
+            onSelectionChanged: (s) => setState(() => _isOwner = s.first),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _name,
+            decoration: InputDecoration(labelText: l.name),
+            validator: (v) => (v == null || v.trim().length < 2) ? l.nameError : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(labelText: l.phone),
+            // رقم مصري (01 وبعدها 9 أرقام) أو رقم دولي بيبدأ بـ + وكود الدولة
+            validator: (v) => RegExp(r'^(01\d{9}|\+\d{8,15})$').hasMatch(v?.trim() ?? '') ? null : l.phoneError,
+          ),
+          const SizedBox(height: 12),
+        ],
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: l.email),
+          validator: (v) => (v != null && v.contains('@')) ? null : l.emailError,
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _password,
+          obscureText: true,
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: l.password),
+          validator: (v) => (v != null && v.length >= 6) ? null : l.passwordError,
+        ),
+        const SizedBox(height: 20),
+        BusyButton(busy: _loading, label: _isSignUp ? l.signUp : l.signIn, onPressed: _submit),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => setState(() => _isSignUp = !_isSignUp),
+          child: Text(_isSignUp ? l.toSignIn : l.toSignUp),
+        ),
+      ]),
     );
   }
 }

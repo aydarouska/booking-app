@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,6 +12,8 @@ import '../../features/my_bookings/my_bookings_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/owner/create_business_screen.dart';
 import '../../features/owner/owner_dashboard_screen.dart';
+import '../../features/profile/profile_screen.dart';
+import '../../features/shell/app_shell.dart';
 import '../../providers/providers.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -33,7 +35,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
-      GoRoute(path: '/', builder: (_, __) => const HomeScreen()),
+      // شاشات شريط التنقل اللى تحت، و كل شاشه بتحتفظ بمكانها لما المستخدم يروح و يرجع
+      // الترتيب هنا هو نفس ترتيب ال branches اللى AppShell بيستخدمه
+      StatefulShellRoute.indexedStack(
+        builder: (_, __, shell) => AppShell(shell: shell),
+        branches: [
+          for (final (path, screen) in const <(String, Widget)>[
+            ('/', HomeScreen()),
+            ('/my-bookings', MyBookingsScreen()),
+            ('/owner', OwnerDashboardScreen()),
+            ('/notifications', NotificationsScreen()),
+            ('/profile', ProfileScreen()),
+          ])
+            StatefulShellBranch(routes: [GoRoute(path: path, builder: (_, __) => screen)]),
+        ],
+      ),
       GoRoute(
         path: '/business/:id',
         builder: (_, s) => BusinessDetailsScreen(businessId: s.pathParameters['id']!),
@@ -45,9 +61,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           serviceId: s.pathParameters['serviceId']!,
         ),
       ),
-      GoRoute(path: '/my-bookings', builder: (_, __) => const MyBookingsScreen()),
-      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
-      GoRoute(path: '/owner', builder: (_, __) => const OwnerDashboardScreen()),
       GoRoute(path: '/owner/new', builder: (_, __) => const CreateBusinessScreen()),
     ],
   );

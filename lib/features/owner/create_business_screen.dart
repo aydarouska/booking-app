@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/business.dart';
 import '../../providers/providers.dart';
@@ -53,27 +54,37 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
           );
       ref.invalidate(ownerBusinessesProvider);
       if (!mounted) return;
-      showSnack(context, 'مكانك جاهز ✅ ضفنالك خدمات ومواعيد افتراضية تقدر تعدلها');
+      showSnack(context, context.l10n.placeAdded);
       context.pop();
     } catch (e) {
-      if (mounted) showSnack(context, friendlyError(e));
+      if (mounted) showSnack(context, context.l10n.error(e));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  String? _required(String? v) => (v == null || v.trim().isEmpty) ? 'مطلوب' : null;
+  String? _required(String? v) => (v == null || v.trim().isEmpty) ? context.l10n.required : null;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    const gap = SizedBox(height: 12);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('ضيف مكانك')),
+      appBar: AppBar(title: Text(l.addPlace)),
+      bottomNavigationBar: BottomActionBar(child: BusyButton(busy: _saving, label: l.save, onPressed: _save)),
       body: Form(
         key: _formKey,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+          Text(l.placeType, style: theme.textTheme.titleMedium),
+          gap,
           SegmentedButton<BusinessType>(
+            showSelectedIcon: false,
             segments: [
-              for (final t in BusinessType.values) ButtonSegment(value: t, label: Text(t.label), icon: Icon(t.icon)),
+              for (final t in BusinessType.values)
+                ButtonSegment(value: t, label: Text(l.businessTypeOne(t)), icon: Icon(t.icon)),
             ],
             selected: {_type},
             onSelectionChanged: (s) => setState(() {
@@ -82,57 +93,60 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
               _slotMinutes = _type == BusinessType.court ? 30 : _slotMinutes;
             }),
           ),
-          const SizedBox(height: 12),
-          TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'اسم المكان'), validator: _required),
-          const SizedBox(height: 12),
-          TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'المدينة / المنطقة'), validator: _required),
-          const SizedBox(height: 12),
-          TextFormField(controller: _address, decoration: const InputDecoration(labelText: 'العنوان بالتفصيل'), validator: _required),
-          const SizedBox(height: 12),
-          TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'رقم التليفون')),
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
+          Text(l.placeDetails, style: theme.textTheme.titleMedium),
+          gap,
+          TextFormField(controller: _name, decoration: InputDecoration(labelText: l.placeName), validator: _required),
+          gap,
+          TextFormField(controller: _city, decoration: InputDecoration(labelText: l.city), validator: _required),
+          gap,
+          TextFormField(controller: _address, decoration: InputDecoration(labelText: l.address), validator: _required),
+          gap,
+          TextFormField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(labelText: l.placePhone),
+          ),
+          gap,
           DropdownButtonFormField<int>(
-            value: _slotMinutes,
-            decoration: const InputDecoration(labelText: 'المواعيد تبدأ كل'),
-            items: const [
-              DropdownMenuItem(value: 15, child: Text('ربع ساعة')),
-              DropdownMenuItem(value: 30, child: Text('نص ساعة')),
-              DropdownMenuItem(value: 60, child: Text('ساعة')),
-            ],
+            initialValue: _slotMinutes,
+            // key: عشان القيمه المعروضه تتحدث لما النوع يغير المده لوحده
+            key: ValueKey(_slotMinutes),
+            decoration: InputDecoration(labelText: l.slotEvery),
+            items: [for (final m in const [15, 30, 60]) DropdownMenuItem(value: m, child: Text(l.minutes(m)))],
             onChanged: (v) => setState(() => _slotMinutes = v ?? 30),
           ),
-          const SizedBox(height: 20),
-          Text('🛡️ درع الغياب', style: Theme.of(context).textTheme.titleMedium),
-          const Text('العربون الذكي بيعفي العميل الملتزم من العربون، ويطلبه بس من اللي عنده غياب أو إلغاء متأخر.'),
+          const SizedBox(height: 28),
+          Text(l.shield, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(l.shieldHint, style: muted),
           const SizedBox(height: 8),
-          for (final p in DepositPolicy.values)
-            RadioListTile<DepositPolicy>(
-              contentPadding: EdgeInsets.zero,
-              value: p,
-              groupValue: _policy,
-              title: Text(p.label),
-              onChanged: (v) => setState(() => _policy = v!),
-            ),
+          RadioGroup<DepositPolicy>(
+            groupValue: _policy,
+            onChanged: (v) => setState(() => _policy = v!),
+            child: Column(children: [
+              for (final p in DepositPolicy.values)
+                RadioListTile<DepositPolicy>(
+                  contentPadding: EdgeInsets.zero,
+                  value: p,
+                  title: Text(l.depositPolicy(p)),
+                ),
+            ]),
+          ),
           if (_policy != DepositPolicy.off) ...[
+            const SizedBox(height: 8),
             TextFormField(
               controller: _deposit,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'العربون الأساسي (ج.م)'),
-              validator: (v) => (double.tryParse(v ?? '') ?? -1) < 0 ? 'رقم صحيح' : null,
+              decoration: InputDecoration(labelText: l.baseDeposit),
+              validator: (v) => (double.tryParse(v ?? '') ?? -1) < 0 ? l.numberError : null,
             ),
-            const SizedBox(height: 12),
+            gap,
             TextFormField(
               controller: _instructions,
-              decoration: const InputDecoration(labelText: 'طريقة دفع العربون', hintText: 'مثلاً: InstaPay على 01xxxxxxxxx'),
+              decoration: InputDecoration(labelText: l.depositHow, hintText: l.depositHowHint),
             ),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('حفظ'),
-          ),
         ]),
       ),
     );

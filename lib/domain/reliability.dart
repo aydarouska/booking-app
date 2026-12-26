@@ -48,13 +48,11 @@ double depositFor({
 
 /// شريحة العميل حسب درجته — بتظهر له كشارة في شاشة التأكيد
 enum ReliabilityTier {
-  trusted('عميل مميز ⭐', 'بدون عربون — شكراً على التزامك', Color(0xFF2E7D32)),
-  regular('عميل عادي', 'عربون بسيط بيتخصم من الحساب', Color(0xFF1565C0)),
-  risky('محتاج تحسن التزامك', 'عربون أعلى بسبب غياب أو إلغاء متأخر قبل كده', Color(0xFFC62828));
+  trusted(Color(0xFF1B7F4B)),
+  regular(Color(0xFF1F5FBF)),
+  risky(Color(0xFFC0262D));
 
-  const ReliabilityTier(this.label, this.hint, this.color);
-  final String label;
-  final String hint;
+  const ReliabilityTier(this.color);
   final Color color;
 }
 

@@ -22,7 +22,16 @@
 | 🖥️ Web version (customer + owner dashboard) | [Open in the browser](https://aydarouska.github.io/booking-app/app/) |
 | 📱 Android app | [Download APK](https://aydarouska.github.io/booking-app/download/hagzy.apk) |
 
-Demo accounts (password `Demo@12345`): `customer@demo.app` (customer) · `owner@demo.app` (owner of the 3 demo places). The login screen also has one-tap **Try as customer / Try as owner** buttons.
+The app opens in **English**; switch to **Arabic** from the EN / ع button, and the whole layout flips to right-to-left.
+
+Demo accounts (password `Demo@12345`): `customer@demo.app` (customer) · `owner@demo.app` (owner of the 3 demo places). The login screen also has one-tap **As a customer / As a business owner** buttons.
+
+<p align="center">
+  <img src="docs/screenshots/explore.jpg" width="23%" alt="Explore">
+  <img src="docs/screenshots/booking.jpg" width="23%" alt="Choose a time">
+  <img src="docs/screenshots/dashboard.jpg" width="23%" alt="Owner dashboard">
+  <img src="docs/screenshots/explore-ar.jpg" width="23%" alt="Arabic, right-to-left">
+</p>
 
 ---
 
@@ -36,7 +45,8 @@ No-shows cost small businesses money. A flat deposit for everyone punishes loyal
 
 **Customers**
 - Browse places by type, search by name or area
-- Calendar with available slots grouped by time of day
+- English and Arabic, with the choice remembered on the device
+- Day strip with available slots grouped by time of day
 - Local reminders 1 day and 2 hours before the appointment
 - Reviews, allowed only after a completed booking
 - Live in-app notifications
@@ -76,22 +86,22 @@ Booking rules live **in the database** as Postgres functions, so a modified clie
 
 ```
 lib/
-├── core/        theme, router, notifications, formatters, shared widgets
+├── core/        l10n (EN/AR), theme, router, notifications, shared widgets
 ├── data/        models and repositories (all Supabase calls)
 ├── domain/      pure logic covered by unit tests
 ├── providers/   Riverpod providers
-└── features/    auth, home, business, booking, my_bookings, notifications, owner
+└── features/    auth, home, business, booking, my_bookings, notifications, owner, profile
 supabase/
-├── migrations/  schema, functions, RLS, scheduled jobs, hardening
+├── migrations/  schema, functions, RLS, scheduled jobs, hardening, English content
 └── tests/       end-to-end SQL scenario
 test/            Dart unit tests
 ```
 
-**Stack:** Flutter (Material 3, Arabic RTL) · Riverpod · go_router · Supabase · pg_cron · fl_chart · table_calendar · flutter_local_notifications
+**Stack:** Flutter (Material 3, LTR and RTL) · Riverpod · go_router · Supabase · pg_cron · fl_chart · flutter_local_notifications
 
 ## 🚀 Getting started
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order (`0001` → `0005`) from the SQL Editor.
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (`0001` → `0006`) from the SQL Editor.
 2. Copy `env.example.json` to `env.json` and fill in your project URL and anon key (`env.json` is git-ignored, so your keys never get committed).
 3. Run:
 
@@ -117,8 +127,11 @@ The database scenario is in `supabase/tests/`.
 ## 🗺️ Roadmap
 - Online deposit payment (Paymob)
 - Editing working hours in the app
-- Business photos
+- Photo upload for owners
 - Server push notifications
+
+## 📷 Credits
+Demo photos: [Unsplash](https://unsplash.com/license). Fonts: Inter and IBM Plex Sans Arabic (SIL Open Font License, see `assets/fonts/`).
 
 ## 📄 License
 Copyright © 2026 aydarouska. **All rights reserved.** The code is public for portfolio and evaluation only; see [LICENSE](LICENSE). For licensing or hiring, contact me through GitHub.
@@ -152,6 +165,7 @@ Copyright © 2026 aydarouska. **All rights reserved.** The code is public for po
 
 ### المميزات باختصار
 
+- إنجليزي وعربي: التطبيق بيفتح بالإنجليزي، وتقدر تقلبه عربي من زرار EN / ع.
 - مستحيل نفس الميعاد يتحجز مرتين، لأن قاعدة البيانات نفسها بترفض.
 - تذكير قبل الميعاد بيوم وبساعتين.
 - التقييم للي جه فعلاً بس.

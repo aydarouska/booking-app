@@ -51,7 +51,7 @@ class BusinessRepository {
   /// type = null يعني كل الأنواع
   /// الترتيب: الأعلى تقييماً الأول
   Future<List<Business>> list({BusinessType? type}) async {
-    var query = _db.from('businesses').select();
+    var query = _db.from('businesses').select('*, services(price, active)');
     if (type != null) query = query.eq('type', type.value);
     final rows = await query.order('rating_avg', ascending: false);
     return rows.map(Business.fromMap).toList();
@@ -83,7 +83,7 @@ class BusinessRepository {
   Future<List<Review>> reviews(String businessId) async {
     final rows = await _db
         .from('reviews')
-        .select('*, profiles(full_name)')
+        .select('*, profiles(full_name, full_name_en)')
         .eq('business_id', businessId)
         .order('created_at', ascending: false)
         .limit(30);

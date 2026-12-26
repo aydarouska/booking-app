@@ -69,7 +69,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   Widget _body(List<Business> list, Business business) {
     final stats = ref.watch(statsProvider((businessId: business.id, days: _days)));
     final dayKey = DateTime(_day.year, _day.month, _day.day);
-    final dayBookings = ref.watch(ownerDayBookingsProvider((businessId: business.id, day: dayKey)));
+    final dayBookings = ref.watch(ownerDayBookingsProvider((businessId: business.id, day: dayKey, timezone: business.timezone)));
 
     final l = context.l10n;
     final theme = Theme.of(context);
@@ -103,7 +103,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
             onSelectionChanged: (s) => setState(() => _days = s.first),
           ),
           const SizedBox(height: 16),
-          AsyncView(value: stats, onRetry: () => ref.invalidate(statsProvider), builder: (s) => _StatsSection(stats: s)),
+          AsyncView(value: stats, onRetry: () => ref.invalidate(statsProvider), builder: (s) => _StatsSection(stats: s, currency: business.currency)),
           const SizedBox(height: 28),
 
           // ---------- حجوزات يوم ----------
@@ -165,7 +165,7 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
           const SizedBox(height: 8),
           TextField(controller: duration, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l.durationMin)),
           const SizedBox(height: 8),
-          TextField(controller: price, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l.priceEgp)),
+          TextField(controller: price, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l.priceIn(business.currency))),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.cancel)),
@@ -198,8 +198,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
 // كروت الأرقام + الرسوم البيانية
 // =====================================================================
 class _StatsSection extends StatelessWidget {
-  const _StatsSection({required this.stats});
+  const _StatsSection({required this.stats, required this.currency});
   final BusinessStats stats;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +215,7 @@ class _StatsSection extends StatelessWidget {
           Text(l.statRevenue, style: TextStyle(color: Colors.white.withAlpha(210))),
           const SizedBox(height: 4),
           Text(
-            l.money(s.revenue),
+            l.money(s.revenue, currency),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32),
           ),
         ]),
@@ -488,7 +489,7 @@ class _OwnerBookingTile extends ConsumerWidget {
         ]),
         if (b.customerPhone != null) Text(b.customerPhone!, style: muted, textDirection: TextDirection.ltr),
         if (b.notes != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(b.notes!)),
-        if (b.depositAmount > 0) Text(l.depositLine(l.money(b.depositAmount), b.depositPaid), style: muted),
+        if (b.depositAmount > 0) Text(l.depositLine(l.money(b.depositAmount, b.currency), b.depositPaid), style: muted),
         if (b.source == 'waitlist') Text(l.fromWaitlist, style: muted),
         if (actions.isNotEmpty) ...[const SizedBox(height: 12), Wrap(spacing: 8, runSpacing: 8, children: actions)],
       ]),

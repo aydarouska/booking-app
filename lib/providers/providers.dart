@@ -57,13 +57,14 @@ final reviewsProvider = FutureProvider.autoDispose.family<List<Review>, String>(
 // ---------------- الحجز ----------------
 /// الباراميتر Record (resourceId, serviceId, date) — الـ Records في Dart بتتقارن بالقيمة
 /// فلو نفس الباراميترز اتطلبت تاني بيرجع نفس النتيجة من الـ cache
-typedef SlotQuery = ({String resourceId, String serviceId, DateTime date});
+typedef SlotQuery = ({String resourceId, String serviceId, DateTime date, String? timezone});
 
 final slotsProvider = FutureProvider.autoDispose.family<List<Slot>, SlotQuery>(
   (ref, q) => ref.read(bookingRepoProvider).availableSlots(
         resourceId: q.resourceId,
         serviceId: q.serviceId,
         date: q.date,
+        timezone: q.timezone,
       ),
 );
 
@@ -86,10 +87,10 @@ final ownerBusinessesProvider = FutureProvider.autoDispose<List<Business>>(
   (ref) => ref.read(ownerRepoProvider).myBusinesses(),
 );
 
-typedef DayQuery = ({String businessId, DateTime day});
+typedef DayQuery = ({String businessId, DateTime day, String? timezone});
 
 final ownerDayBookingsProvider = FutureProvider.autoDispose.family<List<Booking>, DayQuery>(
-  (ref, q) => ref.read(ownerRepoProvider).bookingsForDay(q.businessId, q.day),
+  (ref, q) => ref.read(ownerRepoProvider).bookingsForDay(q.businessId, q.day, timezone: q.timezone),
 );
 
 typedef StatsQuery = ({String businessId, int days});

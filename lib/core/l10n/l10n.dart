@@ -66,7 +66,7 @@ class L10n {
   String get nameError => _t('Enter your name', 'اكتب اسمك');
   String get phone => _t('Mobile number', 'رقم الموبايل');
   String get phoneError =>
-      _t('Use 01xxxxxxxxx, or + and your country code', 'اكتب 01xxxxxxxxx أو الرقم بكود الدولة');
+      _t('Start with + and your country code', 'اكتب الرقم بكود الدولة، أو 01xxxxxxxxx');
   String get email => _t('Email', 'الإيميل');
   String get emailError => _t('Enter a valid email', 'إيميل غير صحيح');
   String get password => _t('Password', 'الباسورد');
@@ -92,21 +92,27 @@ class L10n {
       isAr ? (n == 1 ? 'مكان واحد' : n == 2 ? 'مكانين' : n <= 10 ? '$n أماكن' : '$n مكان') : (n == 1 ? '1 place' : '$n places');
 
   String businessType(BusinessType t) => switch (t) {
-        BusinessType.clinic => _t('Clinics', 'عيادات'),
+        BusinessType.clinic => _t('Medical', 'طبي'),
         BusinessType.salon => _t('Salons', 'صالونات'),
         BusinessType.court => _t('Courts', 'ملاعب'),
+        BusinessType.spa => _t('Spa', 'سبا'),
+        BusinessType.gym => _t('Fitness', 'لياقة'),
       };
 
   String businessTypeOne(BusinessType t) => switch (t) {
-        BusinessType.clinic => _t('Clinic', 'عيادة'),
+        BusinessType.clinic => _t('Medical', 'طبي'),
         BusinessType.salon => _t('Salon', 'صالون'),
         BusinessType.court => _t('Court', 'ملعب'),
+        BusinessType.spa => _t('Spa', 'سبا'),
+        BusinessType.gym => _t('Fitness', 'لياقة'),
       };
 
   String chooseResource(BusinessType t) => switch (t) {
         BusinessType.clinic => _t('Choose a doctor', 'اختار الدكتور'),
         BusinessType.salon => _t('Choose a stylist', 'اختار الكوافير'),
-        BusinessType.court => _t('Choose a pitch', 'اختار الملعب'),
+        BusinessType.court => _t('Choose a court', 'اختار الملعب'),
+        BusinessType.spa => _t('Choose a room', 'اختار الغرفة'),
+        BusinessType.gym => _t('Choose a trainer', 'اختار المدرب'),
       };
 
   // ---------- صفحه المكان ----------
@@ -269,7 +275,7 @@ class L10n {
   String get addService => _t('Add service', 'ضيف خدمة');
   String get serviceName => _t('Service name', 'اسم الخدمة');
   String get durationMin => _t('Duration (minutes)', 'المدة بالدقايق');
-  String get priceEgp => _t('Price (EGP)', 'السعر (ج.م)');
+  String priceIn(String currency) => _t('Price ($currency)', 'السعر (${_currencyAr(currency)})');
   String get serviceInvalid => _t('Enter a name, duration and price', 'اكتب الاسم والمدة والسعر صح');
   String get serviceAdded => _t('Service added', 'اتضافت الخدمة');
   String hour(int h) {
@@ -294,10 +300,10 @@ class L10n {
         DepositPolicy.smart => _t('Smart deposit, based on reliability', 'عربون ذكي حسب التزام العميل'),
         DepositPolicy.always => _t('Same deposit for everyone', 'عربون ثابت على الكل'),
       };
-  String get baseDeposit => _t('Base deposit (EGP)', 'العربون الأساسي (ج.م)');
+  String baseDeposit(String currency) => _t('Base deposit ($currency)', 'العربون الأساسي (${_currencyAr(currency)})');
   String get numberError => _t('Enter a valid number', 'اكتب رقم صحيح');
   String get depositHow => _t('How customers pay the deposit', 'طريقة دفع العربون');
-  String get depositHowHint => _t('e.g. InstaPay to 01xxxxxxxxx', 'مثلاً: InstaPay على 01xxxxxxxxx');
+  String get depositHowHint => _t('e.g. Bizum to +34 6xx xxx xxx', 'مثلاً: Bizum على ‎+34 6xx xxx xxx');
   String get placeAdded => _t('Your place is live', 'مكانك بقى جاهز للحجز');
 
   // ---------- حسابى ----------
@@ -325,8 +331,18 @@ class L10n {
   }
 
   // ---------- الفلوس و التواريخ ----------
-  // 1200 تبقى "1,200 EGP" او "1,200 ج.م"
-  String money(num value) => '${NumberFormat.decimalPattern('en').format(value)} ${_t('EGP', 'ج.م')}';
+  // 1200 تبقى "€1,200" او "1,200 يورو"، و اى عمله تانيه بيتكتب كودها بعد الرقم
+  String money(num value, String currency) {
+    final number = NumberFormat.decimalPattern('en').format(value);
+    if (isAr) return '$number ${_currencyAr(currency)}';
+    return currency == 'EUR' ? '€$number' : '$number $currency';
+  }
+
+  String _currencyAr(String currency) => switch (currency) {
+        'EUR' => 'يورو',
+        'EGP' => 'ج.م',
+        _ => currency,
+      };
 
   // هى داله لـ تنسيق التاريخ، و بتحول الارقام العربى ٠-٩ لـ 0-9 عشان كل ارقام التطبيق تبقى بنفس الشكل
   String _date(String pattern, DateTime d) => DateFormat(pattern, lang)

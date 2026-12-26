@@ -113,7 +113,7 @@ class _BookingCard extends ConsumerWidget {
           const SizedBox(height: 12),
           SoftNote(
             icon: Icons.payments_outlined,
-            text: l.payDeposit(l.money(b.depositAmount), how.isEmpty ? null : how),
+            text: l.payDeposit(l.money(b.depositAmount, b.currency), how.isEmpty ? null : how),
           ),
         ],
         if (b.isUpcoming) ...[

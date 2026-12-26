@@ -64,7 +64,7 @@ class BusinessDetailsScreen extends ConsumerWidget {
                     : Column(children: [
                         for (final (i, s) in list.indexed) ...[
                           if (i > 0) const Divider(),
-                          _ServiceRow(businessId: b.id, service: s),
+                          _ServiceRow(businessId: b.id, currency: b.currency, service: s),
                         ],
                       ]),
               ),
@@ -133,8 +133,9 @@ class _Info extends StatelessWidget {
 }
 
 class _ServiceRow extends StatelessWidget {
-  const _ServiceRow({required this.businessId, required this.service});
+  const _ServiceRow({required this.businessId, required this.currency, required this.service});
   final String businessId;
+  final String currency;
   final Service service;
 
   @override
@@ -151,7 +152,7 @@ class _ServiceRow extends StatelessWidget {
             const SizedBox(height: 3),
             Text(l.minutes(s.durationMinutes), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 3),
-            Text(l.money(s.price), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(l.money(s.price, currency), style: const TextStyle(fontWeight: FontWeight.w700)),
           ]),
         ),
         FilledButton(

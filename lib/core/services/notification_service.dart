@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../l10n/l10n.dart';
@@ -21,9 +20,6 @@ class NotificationService {
   Future<void> init() async {
     // kIsWeb: الإشعارات المحلية مش مدعومة في نسخة الويب (صفحة التجربة)، فبنتجاهلها هناك
     if (kIsWeb) return;
-    tzdata.initializeTimeZones();
-    // توقيت القاهرة افتراضي — لو هتنشره برا مصر استخدم package:flutter_timezone عشان تجيب توقيت الموبايل
-    tz.setLocalLocation(tz.getLocation('Africa/Cairo'));
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -73,7 +69,8 @@ class NotificationService {
         _id(bookingId, which),
         title,
         l10n.reminderBody,
-        tz.TZDateTime.from(at, tz.local),
+        // UTC كفايه هنا لان التذكير لحظه واحده، فبيطلع فى وقته الصح مهما كان توقيت الموبايل
+        tz.TZDateTime.from(at, tz.UTC),
         _details(l10n),
         // inexact = مش محتاج إذن "المنبه الدقيق" في أندرويد 14 — فرق دقيقة أو اتنين مش مشكلة
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

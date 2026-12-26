@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 enum BusinessType {
   clinic('clinic', Icons.medical_services_outlined),
   salon('salon', Icons.content_cut),
-  court('court', Icons.sports_soccer);
+  court('court', Icons.sports_soccer),
+  spa('spa', Icons.spa_outlined),
+  gym('gym', Icons.fitness_center);
 
   const BusinessType(this.value, this.icon);
 
@@ -50,7 +52,12 @@ class Business {
     this.addressEn,
     this.depositInstructionsEn,
     this.minPrice,
+    this.currency = defaultCurrency,
+    this.timezone,
   });
+
+  // نفس القيمه الافتراضيه لـ عمود currency فى قاعده البيانات
+  static const defaultCurrency = 'EUR';
 
   final String id;
   final String ownerId;
@@ -73,8 +80,11 @@ class Business {
   final String? addressEn;
   final String? depositInstructionsEn;
 
-  // اقل سعر خدمه فى المكان، بيظهر على كارت المكان "from 150 EGP"
+  // اقل سعر خدمه فى المكان، بيظهر على كارت المكان "from €25"
   final double? minPrice;
+
+  final String currency; // كود العمله، يعنى مثلا EUR
+  final String? timezone; // توقيت المكان، يعنى مثلا Europe/Madrid
 
   // Supabase بيرجع الأرقام أحياناً int وأحياناً double وأحياناً String (لعمود numeric)
   // فبنعدّيها على toDouble_ اللي بتتعامل مع الثلاث حالات
@@ -98,6 +108,8 @@ class Business {
         addressEn: m['address_en'] as String?,
         depositInstructionsEn: m['deposit_instructions_en'] as String?,
         minPrice: _minPrice(m['services']),
+        currency: (m['currency'] ?? defaultCurrency) as String,
+        timezone: m['timezone'] as String?,
       );
 }
 

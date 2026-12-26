@@ -19,11 +19,13 @@ set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 insert into businesses (id, owner_id, name, type, base_deposit)
 values ('11111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-00000000000a', 'ملعب النجوم', 'court', 100);
 select setup_default_business('11111111-1111-1111-1111-111111111111');
+-- سعر ثابت لـ الاختبار عشان حسابات العربون اللى تحت ماتتاثرش بالاسعار الافتراضيه
+update services set price = 400 where business_id = '11111111-1111-1111-1111-111111111111';
 
 -- ===== أحمد بيحجز أول ميعاد بكرة =====
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000a1';
 create temp table ctx as
-select r.id as res, s.id as svc, ((now() at time zone 'Africa/Cairo')::date + 1) as d
+select r.id as res, s.id as svc, ((now() at time zone 'Europe/Madrid')::date + 1) as d
 from resources r join services s on s.business_id = r.business_id and s.name = 'ساعة ملعب'
 where r.business_id = '11111111-1111-1111-1111-111111111111';
 
@@ -35,7 +37,7 @@ begin
   from get_available_slots(c.res, c.svc, c.d);
   -- من 16:00 لـ 02:00 = 10 ساعات، ساعة ملعب كل نص ساعة → آخر بداية 01:00 → 19 ميعاد
   assert n = 19, 'عدد المواعيد المفروض 19 ولقيت ' || n;
-  assert to_char(last_slot at time zone 'Africa/Cairo', 'HH24:MI') = '01:00', 'آخر ميعاد غلط (عبور نص الليل)';
+  assert to_char(last_slot at time zone 'Europe/Madrid', 'HH24:MI') = '01:00', 'آخر ميعاد غلط (عبور نص الليل)';
 
   b := book_slot(c.res, c.svc, first_slot, 'تيست');
   -- عميل جديد = درجة 70 → عربون أساسي 100

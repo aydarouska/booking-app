@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/venue_time.dart';
 import 'business.dart';
 
 enum BookingStatus {
@@ -28,10 +29,10 @@ class Slot {
   final DateTime startsAt;
   final DateTime endsAt;
 
-  // toLocal(): السيرفر بيرجع الوقت UTC، وإحنا عايزين نعرضه بتوقيت الموبايل
-  factory Slot.fromMap(Map<String, dynamic> m) => Slot(
-        startsAt: DateTime.parse(m['starts_at'] as String).toLocal(),
-        endsAt: DateTime.parse(m['ends_at'] as String).toLocal(),
+  // السيرفر بيرجع الوقت UTC، و احنا بنعرضه بتوقيت المكان وده بيتم عن طريق ال parseVenueTime
+  factory Slot.fromMap(Map<String, dynamic> m, {String? timezone}) => Slot(
+        startsAt: parseVenueTime(m['starts_at'] as String, timezone),
+        endsAt: parseVenueTime(m['ends_at'] as String, timezone),
       );
 }
 
@@ -61,6 +62,7 @@ class Booking {
     this.businessType = BusinessType.clinic,
     this.depositInstructions,
     this.hasReview = false,
+    this.currency = Business.defaultCurrency,
   });
 
   final String id;
@@ -89,6 +91,7 @@ class Booking {
   final BusinessType businessType;
   final String? depositInstructions;
   final bool hasReview;
+  final String currency;
 
   bool get isUpcoming => startsAt.isAfter(DateTime.now()) && status.isActive;
 
@@ -102,7 +105,8 @@ class Booking {
   /// (customer_id و cancelled_by)، فلازم نقول لـ Supabase أنهي ربط نقصد وإلا هيرجع خطأ "ambiguous"
   /// وبنسميها profiles: قبلها عشان المفتاح في الـ Map يفضل اسمه profiles
   static const selectWithRelations = '*, '
-      'businesses(name, name_en, type, image_url, deposit_instructions, deposit_instructions_en), '
+      'businesses(name, name_en, type, image_url, deposit_instructions, deposit_instructions_en, '
+      'currency, timezone), '
       'services(name, name_en), resources(name, name_en), '
       'profiles:profiles!bookings_customer_id_fkey(full_name, full_name_en, phone), reviews(id)';
 
@@ -116,11 +120,12 @@ class Booking {
     final service = m['services'] as Map<String, dynamic>?;
     final resource = m['resources'] as Map<String, dynamic>?;
     final customer = m['profiles'] as Map<String, dynamic>?;
+    final timezone = business?['timezone'] as String?;
     return Booking(
       id: m['id'] as String,
       businessId: m['business_id'] as String,
-      startsAt: DateTime.parse(m['starts_at'] as String).toLocal(),
-      endsAt: DateTime.parse(m['ends_at'] as String).toLocal(),
+      startsAt: parseVenueTime(m['starts_at'] as String, timezone),
+      endsAt: parseVenueTime(m['ends_at'] as String, timezone),
       status: BookingStatus.fromValue(m['status'] as String),
       price: toDouble_(m['price']),
       depositAmount: toDouble_(m['deposit_amount']),
@@ -141,6 +146,7 @@ class Booking {
       customerNameEn: customer?['full_name_en'] as String?,
       customerPhone: customer?['phone'] as String?,
       hasReview: hasReview,
+      currency: (business?['currency'] ?? Business.defaultCurrency) as String,
     );
   }
 }

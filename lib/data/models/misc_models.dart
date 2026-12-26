@@ -1,3 +1,4 @@
+import '../../core/utils/venue_time.dart';
 import 'business.dart';
 
 class Review {
@@ -59,7 +60,10 @@ class AppNotification {
   String? get waitlistId => payload['waitlist_id'] as String?;
 
   // ميعاد الحجز لو موجود فى ال payload، الاشعارات القديمه مفيهاش الحقل ده
-  DateTime? get startsAt => DateTime.tryParse('${payload['starts_at']}')?.toLocal();
+  DateTime? get startsAt {
+    final at = DateTime.tryParse('${payload['starts_at']}');
+    return at == null ? null : venueTime(at, payload['timezone'] as String?);
+  }
 
   factory AppNotification.fromMap(Map<String, dynamic> m) => AppNotification(
         id: m['id'] as String,

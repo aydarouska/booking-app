@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/utils/venue_time.dart';
 import '../../core/widgets/business_cover.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models/booking.dart';
@@ -29,12 +30,15 @@ class BookingScreen extends ConsumerStatefulWidget {
 
 class _BookingScreenState extends ConsumerState<BookingScreen> {
   // بنشيل الساعة من التاريخ (يوم بس) عشان الـ provider يتعرف إنه نفس الطلب ويستخدم الـ cache
-  DateTime _day = _dateOnly(DateTime.now());
+  DateTime? _day; // null = النهارده بتوقيت المكان
   String? _resourceId;
   Slot? _slot; // الميعاد اللى العميل اختاره و لسه ماأكدوش
   bool _busy = false;
 
   static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  // النهارده بتوقيت المكان، لانه ممكن يكون يوم مختلف عن يوم الموبايل
+  DateTime _today(Business b) => _dateOnly(venueTime(DateTime.now(), b.timezone));
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +85,11 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
     final theme = Theme.of(context);
     // أول مرة: نختار أول مورد أوتوماتيك
     final resourceId = _resourceId ?? resources.first.id;
-    final slots = ref.watch(slotsProvider((resourceId: resourceId, serviceId: service.id, date: _day)));
+    final today = _today(b);
+    final day = _day ?? today;
+    final slots = ref.watch(
+      slotsProvider((resourceId: resourceId, serviceId: service.id, date: day, timezone: b.timezone)),
+    );
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -115,12 +123,12 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         const SizedBox(height: 24),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(l.monthYear(_day), style: theme.textTheme.titleMedium),
+          child: Text(l.monthYear(day), style: theme.textTheme.titleMedium),
         ),
         const SizedBox(height: 12),
         _DayStrip(
-          first: _dateOnly(DateTime.now()),
-          selected: _day,
+          first: today,
+          selected: day,
           onSelected: (d) => setState(() {
             _day = d;
             _slot = null;
@@ -152,7 +160,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           Text(l.pick(service.name, service.nameEn), style: theme.textTheme.titleMedium),
           Text(l.pick(b.name, b.nameEn)),
           Text(
-            '${l.minutes(service.durationMinutes)}  ·  ${l.money(service.price)}',
+            '${l.minutes(service.durationMinutes)}  ·  ${l.money(service.price, b.currency)}',
             style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
           ),
         ]),
@@ -205,7 +213,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
       child: Row(children: [
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.money(service.price), style: theme.textTheme.titleMedium?.copyWith(fontSize: 18)),
+            Text(l.money(service.price, b.currency), style: theme.textTheme.titleMedium?.copyWith(fontSize: 18)),
             Text(
               slot == null ? l.pickATime : l.dayTime(slot.startsAt),
               style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant),
@@ -230,7 +238,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             serviceId: service.id,
             // resourceId: null = أي حد فاضي ينفع — بيزود فرصة العميل
             resourceId: null,
-            date: _day,
+            date: _day ?? _today(b),
           );
       if (mounted) showSnack(context, context.l10n.waitlistJoined);
     } catch (e) {
@@ -429,8 +437,8 @@ class _ConfirmSheet extends StatelessWidget {
       const SizedBox(height: 14),
       const Divider(),
       const SizedBox(height: 8),
-      line(l.price, l.money(service.price)),
-      line(l.deposit, preview.deposit == 0 ? l.noDeposit : l.money(preview.deposit)),
+      line(l.price, l.money(service.price, business.currency)),
+      line(l.deposit, preview.deposit == 0 ? l.noDeposit : l.money(preview.deposit, business.currency)),
       const SizedBox(height: 8),
 
       // ⭐ كارت درع الغياب: بيوري العميل درجته وليه عليه عربون أو لأ

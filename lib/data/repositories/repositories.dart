@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/utils/formatters.dart';
+import '../../core/utils/venue_time.dart';
 import '../models/booking.dart';
 import '../models/business.dart';
 import '../models/misc_models.dart';
@@ -53,7 +54,8 @@ class BusinessRepository {
   Future<List<Business>> list({BusinessType? type}) async {
     var query = _db.from('businesses').select('*, services(price, active)');
     if (type != null) query = query.eq('type', type.value);
-    final rows = await query.order('rating_avg', ascending: false);
+    // لو التقييم متساوى بنرتب بالاقدم عشان الترتيب يفضل ثابت كل مره
+    final rows = await query.order('rating_avg', ascending: false).order('created_at', ascending: true);
     return rows.map(Business.fromMap).toList();
   }
 
@@ -118,13 +120,14 @@ class BookingRepository {
     required String resourceId,
     required String serviceId,
     required DateTime date,
+    String? timezone,
   }) async {
     final rows = await _db.rpc('get_available_slots', params: {
       'p_resource': resourceId,
       'p_service': serviceId,
       'p_date': Fmt.isoDate(date),
     }) as List;
-    return rows.cast<Map<String, dynamic>>().map(Slot.fromMap).toList();
+    return rows.cast<Map<String, dynamic>>().map((m) => Slot.fromMap(m, timezone: timezone)).toList();
   }
 
   Future<DepositPreview> previewDeposit(String businessId, double price) async {
@@ -269,10 +272,11 @@ class OwnerRepository {
         'price': price,
       });
 
-  /// حجوزات يوم معين — بنحسب بداية اليوم ونهايته بتوقيت الموبايل ونحولهم UTC
-  Future<List<Booking>> bookingsForDay(String businessId, DateTime day) async {
-    final start = DateTime(day.year, day.month, day.day);
-    final end = start.add(const Duration(days: 1));
+  /// حجوزات يوم معين — بنحسب بداية اليوم ونهايته بتوقيت المكان ونحولهم UTC
+  Future<List<Booking>> bookingsForDay(String businessId, DateTime day, {String? timezone}) async {
+    final start = venueDayStart(day, timezone);
+    // اليوم اللى بعده من التاريخ نفسه مش 24 ساعه، عشان يوم تغيير التوقيت الصيفى بيبقى 23 او 25 ساعه
+    final end = venueDayStart(DateTime(day.year, day.month, day.day + 1), timezone);
     final rows = await _db
         .from('bookings')
         .select(Booking.selectWithRelations)

@@ -1,4 +1,6 @@
 // هو ملف لـ شاشه الاستكشاف و هو خاص بـ البحث عن الاماكن و التصفيه بالنوع
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +24,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   BusinessType? _type; // null = الكل
   String _search = '';
 
-  // هذا يقوم بـ البحث فى الاسم و المدينه و العنوان باللغتين، يعنى مثلا Cairo و القاهرة الاتنين يطلعوا نفس المكان
+  // هذا يقوم بـ البحث فى الاسم و المدينه و العنوان باللغتين، يعنى مثلا Madrid و مدريد الاتنين يطلعوا نفس المكان
   bool _matches(Business b) {
     if (_search.isEmpty) return true;
     final q = _search.toLowerCase();
@@ -44,13 +46,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           _header(l, theme),
           // الارتفاع ده بيسيب مكان لنص خانه البحث اللى نازل تحت الهيدر
           const SizedBox(height: 18),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(children: [
-              _tab(null, l.all, Icons.grid_view_rounded),
-              for (final t in BusinessType.values) _tab(t, l.businessType(t), t.icon),
-            ]),
-          ),
+          _tabs(l),
           const Divider(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
@@ -120,12 +116,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ]);
   }
 
+  // هو صف التبويبات، بيتقسم بالتساوى على عرض الشاشه، و لو الشاشه صغيره بيتسحب بالعرض
+  Widget _tabs(L10n l) => LayoutBuilder(builder: (context, box) {
+        const side = 12.0;
+        final width = math.max(56.0, (box.maxWidth - side * 2) / (BusinessType.values.length + 1));
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: side),
+          child: Row(children: [
+            _tab(null, l.all, Icons.grid_view_rounded, width),
+            for (final t in BusinessType.values) _tab(t, l.businessType(t), t.icon, width),
+          ]),
+        );
+      });
+
   // هو تبويب نوع المكان، ايقونه فوق و الاسم تحت و خط بلون ال primary تحت المختار
-  Widget _tab(BusinessType? type, String label, IconData icon) {
+  Widget _tab(BusinessType? type, String label, IconData icon, double width) {
     final scheme = Theme.of(context).colorScheme;
     final selected = _type == type;
     final color = selected ? scheme.primary : scheme.onSurfaceVariant;
-    return Expanded(
+    return SizedBox(
+      width: width,
       child: Semantics(
         selected: selected,
         button: true,
@@ -139,7 +150,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: Column(children: [
               Icon(icon, size: 24, color: color),
               const SizedBox(height: 6),
-              Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
+              Text(label, maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color)),
             ]),
           ),
         ),
@@ -208,7 +219,7 @@ class _BusinessCard extends StatelessWidget {
                   style: TextStyle(color: scheme.onSurfaceVariant),
                   children: [
                     TextSpan(
-                      text: l.money(b.minPrice!),
+                      text: l.money(b.minPrice!, b.currency),
                       style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w700),
                     ),
                   ],

@@ -44,8 +44,10 @@ void main() {
   });
 
   test('الفلوس و الوقت بيتكتبوا بلغه التطبيق', () {
-    expect(en.money(1200), '1,200 EGP');
-    expect(ar.money(1200), '1,200 ج.م');
+    expect(en.money(1200, 'EUR'), '€1,200');
+    expect(ar.money(1200, 'EUR'), '1,200 يورو');
+    expect(en.money(1200, 'EGP'), '1,200 EGP');
+    expect(ar.money(1200, 'EGP'), '1,200 ج.م');
     // intl بيحط مسافه ضيقه قبل PM، فبنقارن بعد توحيد المسافات
     expect(en.time(DateTime(2026, 12, 6, 14, 30)).replaceAll(RegExp(r'\s'), ' '), '2:30 PM');
     expect(ar.time(DateTime(2026, 12, 6, 14, 30)).replaceAll(RegExp(r'\s'), ' '), '2:30 م');

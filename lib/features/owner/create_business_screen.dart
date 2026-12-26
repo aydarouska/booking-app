@@ -21,7 +21,7 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
   final _city = TextEditingController();
   final _address = TextEditingController();
   final _phone = TextEditingController();
-  final _deposit = TextEditingController(text: '50');
+  final _deposit = TextEditingController(text: '10');
   final _instructions = TextEditingController();
 
   BusinessType _type = BusinessType.clinic;
@@ -80,19 +80,21 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
           Text(l.placeType, style: theme.textTheme.titleMedium),
           gap,
-          SegmentedButton<BusinessType>(
-            showSelectedIcon: false,
-            segments: [
-              for (final t in BusinessType.values)
-                ButtonSegment(value: t, label: Text(l.businessTypeOne(t)), icon: Icon(t.icon)),
-            ],
-            selected: {_type},
-            onSelectionChanged: (s) => setState(() {
-              _type = s.first;
-              // الملاعب عادة بالساعة، فبنخلي البداية كل نص ساعة كقيمة مناسبة
-              _slotMinutes = _type == BusinessType.court ? 30 : _slotMinutes;
-            }),
-          ),
+          // Wrap عشان الخمس انواع ينزلوا سطر تانى على الموبايلات الصغيره
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final t in BusinessType.values)
+              ChoiceChip(
+                avatar: Icon(t.icon, size: 18),
+                showCheckmark: false,
+                label: Text(l.businessTypeOne(t)),
+                selected: _type == t,
+                onSelected: (_) => setState(() {
+                  _type = t;
+                  // الملاعب عادة بالساعة، فبنخلي البداية كل نص ساعة كقيمة مناسبة
+                  if (t == BusinessType.court) _slotMinutes = 30;
+                }),
+              ),
+          ]),
           const SizedBox(height: 28),
           Text(l.placeDetails, style: theme.textTheme.titleMedium),
           gap,
@@ -138,7 +140,7 @@ class _CreateBusinessScreenState extends ConsumerState<CreateBusinessScreen> {
             TextFormField(
               controller: _deposit,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l.baseDeposit),
+              decoration: InputDecoration(labelText: l.baseDeposit(Business.defaultCurrency)),
               validator: (v) => (double.tryParse(v ?? '') ?? -1) < 0 ? l.numberError : null,
             ),
             gap,

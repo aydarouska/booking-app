@@ -10,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/business_cover.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/language_toggle.dart';
+import '../../core/widgets/status_bar_on.dart';
 import '../../data/models/business.dart';
 import '../../providers/providers.dart';
 
@@ -76,7 +77,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final scheme = theme.colorScheme;
     return Stack(children: [
       // الخلفيه الكحلى بتقف قبل نهايه خانه البحث عشان الخانه تبان نازله عليها
-      Positioned.fill(bottom: 28, child: ColoredBox(color: AppTheme.palette.deep)),
+      Positioned.fill(
+        bottom: 28,
+        child: StatusBarOn(background: Brightness.dark, child: ColoredBox(color: AppTheme.palette.deep)),
+      ),
       Padding(
         padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 16, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

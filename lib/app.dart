@@ -6,6 +6,7 @@ import 'core/l10n/l10n.dart';
 import 'core/l10n/locale_controller.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/status_bar_on.dart';
 
 class HagzyApp extends ConsumerWidget {
   const HagzyApp({super.key});
@@ -22,7 +23,11 @@ class HagzyApp extends ConsumerWidget {
       // بيمشي مع إعداد الموبايل (فاتح/غامق)
       themeMode: ThemeMode.system,
       routerConfig: router,
-      builder: (context, child) => _PhoneFrame(child: child!),
+      // لون الساعه و البطاريه فوق: غامق مع الفاتح و العكس، و الهيدر الكحلى بيغيره لنفسه
+      builder: (context, child) => StatusBarOn(
+        background: Theme.of(context).brightness,
+        child: _PhoneFrame(child: child!),
+      ),
       // الانجليزى هو الافتراضى، و اختيار العربى بيقلب التطبيق كله من اليمين للشمال لوحده
       locale: locale,
       supportedLocales: L10n.supported,

@@ -142,6 +142,13 @@ flutter test integration_test --dart-define=SUPABASE_URL=http://127.0.0.1:54321 
 
 Android and iPhone share one codebase; only the packaging differs. Building for iPhone needs a Mac with Xcode, and [`ios.yml`](.github/workflows/ios.yml) does it on a GitHub-hosted one, then saves screenshots from the simulator. Installing on a real iPhone or publishing also needs signing with an Apple Developer account:
 
+<p align="center">
+  <img src="../../raw/ios-screenshots/1-login.jpg" width="23%" alt="iPhone: sign in">
+  <img src="../../raw/ios-screenshots/4-explore.jpg" width="23%" alt="iPhone: explore">
+  <img src="../../raw/ios-screenshots/6-times.jpg" width="23%" alt="iPhone: choose a time">
+  <img src="../../raw/ios-screenshots/7-booked.jpg" width="23%" alt="iPhone: booked, asking to send reminders">
+</p>
+
 ```bash
 flutter build ipa --dart-define-from-file=env.json
 ```

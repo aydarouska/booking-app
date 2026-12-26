@@ -6,6 +6,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/language_toggle.dart';
+import '../../core/widgets/status_bar_on.dart';
 import '../../providers/providers.dart';
 
 /// شاشة واحدة للدخول وعمل حساب جديد (بنبدّل بينهم بزرار)
@@ -91,14 +92,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       body: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // ---------- الهيدر ----------
-          Container(
-            color: AppTheme.palette.deep,
-            padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 20, 24, 36),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Wordmark(), LanguageToggle()]),
-              const SizedBox(height: 36),
-              Text(l.tagline, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32)),
-            ]),
+          StatusBarOn(
+            background: Brightness.dark,
+            child: Container(
+              color: AppTheme.palette.deep,
+              padding: EdgeInsets.fromLTRB(24, MediaQuery.paddingOf(context).top + 20, 24, 36),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Wordmark(), LanguageToggle()]),
+                const SizedBox(height: 36),
+                Text(l.tagline, style: theme.textTheme.headlineMedium?.copyWith(color: Colors.white, fontSize: 32)),
+              ]),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),

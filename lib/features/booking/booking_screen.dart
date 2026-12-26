@@ -272,12 +272,13 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
         startsAt: slot.startsAt,
         notes: notes.text.trim().isEmpty ? null : notes.text.trim(),
       );
-      await NotificationService.instance.scheduleBookingReminders(
+      // من غير await لان الحجز تم خلاص، و طلب الاذن او خطا فى التذكير مايصحش يوقف الشاشه
+      NotificationService.instance.scheduleBookingReminders(
         l10n: l,
         bookingId: booking['id'] as String,
         placeName: l.pick(b.name, b.nameEn),
         startsAt: slot.startsAt,
-      );
+      ).ignore();
       ref.invalidate(myBookingsProvider);
       if (!mounted) return;
       final needsDeposit = booking['status'] == 'pending_deposit';

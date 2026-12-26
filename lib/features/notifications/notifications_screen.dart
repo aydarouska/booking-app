@@ -87,12 +87,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final l = context.l10n;
     try {
       final booking = await ref.read(bookingRepoProvider).acceptWaitlistOffer(waitlistId);
-      await NotificationService.instance.scheduleBookingReminders(
+      // من غير await لان الحجز تم خلاص، و طلب الاذن او خطا فى التذكير مايصحش يوقف الشاشه
+      NotificationService.instance.scheduleBookingReminders(
         l10n: l,
         bookingId: booking['id'] as String,
         placeName: l.thePlace,
         startsAt: DateTime.parse(booking['starts_at'] as String).toLocal(),
-      );
+      ).ignore();
       ref.invalidate(myBookingsProvider);
       if (!mounted) return;
       showSnack(context, l.offerAccepted);

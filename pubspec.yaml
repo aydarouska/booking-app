@@ -1,7 +1,7 @@
 name: hagzy
-description: "حجزي — تطبيق حجوزات للعيادات والصالونات والملاعب مع ميزة درع الغياب"
+description: "حجزي — تطبيق حجوزات للعيادات والصالونات والملاعب والسبا والجيم مع ميزة درع الغياب"
 publish_to: 'none'
-version: 1.2.0+3
+version: 1.2.1+4
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -30,6 +30,9 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  # تشغيل التطبيق كله على محاكى ايفون او اندرويد و التاكد من الشاشات
+  integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
 

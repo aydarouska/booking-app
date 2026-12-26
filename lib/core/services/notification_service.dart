@@ -23,14 +23,25 @@ class NotificationService {
 
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
+      // تم تعديلها لـ false لانها كانت بتوقف فتح التطبيق على الايفون لحد ما المستخدم يرد على طلب الاذن
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
     );
     await _plugin.initialize(settings);
+  }
 
-    // أندرويد 13+ لازم يطلب إذن الإشعارات من المستخدم
+  // هذا يقوم بـ طلب اذن الاشعارات بعد الحجز مش مع اول فتحه، عشان المستخدم يبقى فاهم الاذن ده لازمته ايه
+  // النظام بيسال مره واحده بس، و بعدها بيرجع نفس الرد من غير ما يسال تانى
+  Future<void> _askPermission() async {
     await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
+    await _plugin
+        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
   // تم تعديلها من const الى داله عشان اسم القناه يتكتب بلغه المستخدم
@@ -57,6 +68,7 @@ class NotificationService {
     required DateTime startsAt,
   }) async {
     if (kIsWeb) return;
+    await _askPermission();
     final reminders = <(int, Duration, String)>[
       (1, const Duration(days: 1), l10n.reminderDay(placeName)),
       (2, const Duration(hours: 2), l10n.reminderHours(placeName)),

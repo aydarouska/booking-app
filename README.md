@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📅 Hagzy — حجزي
+<img src="web/icons/Icon-512.png" width="96" alt="Hagzy icon">
+
+# Hagzy — حجزي
 
 **Booking app for clinics, salons, courts, spas and gyms, with a built-in No-Show Shield.**
 

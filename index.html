@@ -8,7 +8,7 @@
 <link rel="icon" href="app/favicon.png">
 <script>
   // English is the default. The visitor's choice is remembered on this device.
-  if (localStorage.getItem('lang') === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
+  if (localStorage.getItem('hagzy-lang') === 'ar') { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; }
 </script>
 <style>
   @font-face { font-family: Inter; src: url(app/assets/assets/fonts/Inter-Regular.otf); font-weight: 400; }
@@ -117,7 +117,7 @@
   document.getElementById('lang').addEventListener('click', () => {
     const root = document.documentElement, next = root.lang === 'ar' ? 'en' : 'ar';
     root.lang = next; root.dir = next === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('lang', next);
+    localStorage.setItem('hagzy-lang', next);
   });
 </script>
 </body>

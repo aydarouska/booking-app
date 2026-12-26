@@ -365,7 +365,8 @@ class _DailyChart extends StatelessWidget {
           preventCurveOverShooting: true,
           color: color,
           barWidth: 3,
-          dotData: const FlDotData(show: false),
+          // لو فيه يوم واحد بس مفيش خط يترسم، فبنعرض نقطه مكانه
+          dotData: FlDotData(show: points.length == 1),
           belowBarData: BarAreaData(show: true, color: color.withAlpha(40)),
         ),
       ],

@@ -68,7 +68,7 @@ class BusinessRepository {
         .select()
         .eq('business_id', businessId)
         .eq('active', true)
-        .order('price');
+        .order('price', ascending: true);
     return rows.map(Service.fromMap).toList();
   }
 
@@ -78,7 +78,7 @@ class BusinessRepository {
         .select()
         .eq('business_id', businessId)
         .eq('active', true)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return rows.map(Resource.fromMap).toList();
   }
 
@@ -222,7 +222,7 @@ class OwnerRepository {
         .from('businesses')
         .select()
         .eq('owner_id', _db.auth.currentUser!.id)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return rows.map(Business.fromMap).toList();
   }
 
@@ -283,7 +283,7 @@ class OwnerRepository {
         .eq('business_id', businessId)
         .gte('starts_at', start.toUtc().toIso8601String())
         .lt('starts_at', end.toUtc().toIso8601String())
-        .order('starts_at');
+        .order('starts_at', ascending: true);
     return rows.map(Booking.fromMap).toList();
   }
 

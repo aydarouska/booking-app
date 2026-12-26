@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _key = 'app_language';
+const _key = 'hagzy_language';
 
 // بيتعمله override فى main.dart بعد ما ال SharedPreferences تتحمل
 final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError());

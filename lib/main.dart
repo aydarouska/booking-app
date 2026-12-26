@@ -16,7 +16,15 @@ Future<void> main() async {
   // لو نسيت تحط مفاتيح Supabase، نوقف بدري برسالة واضحة بدل خطأ غامض بعدين
   Env.assertConfigured();
 
-  await Supabase.initialize(url: Env.supabaseUrl, anonKey: Env.supabaseAnonKey);
+  // اسم خاص لـ حفظ الجلسه، لان نسخه الويب على نفس الدومين مع تطبيقات تانيه بتستخدم نفس مشروع Supabase
+  // من غيره الدخول فى تطبيق منهم كان هيدخل المستخدم فى حجزي بنفس الحساب
+  await Supabase.initialize(
+    url: Env.supabaseUrl,
+    anonKey: Env.supabaseAnonKey,
+    authOptions: FlutterAuthClientOptions(
+      localStorage: SharedPreferencesLocalStorage(persistSessionKey: 'hagzy-auth-token'),
+    ),
+  );
 
   // بيانات أسماء الأيام والشهور باللغتين (لتنسيق التواريخ)
   await initializeDateFormatting('ar');

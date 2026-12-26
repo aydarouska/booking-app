@@ -46,21 +46,21 @@ jobs:
           echo "DEVICE=$ID" >> "$GITHUB_ENV"
           xcrun simctl boot "$ID"
           xcrun simctl bootstatus "$ID" -b
-      # الاختبار بيطبع SHOT:اسم-الصوره، و وقتها simctl بياخد صوره لـ شاشه المحاكى
+      # الاختبار بيقول اسم الصوره المطلوبه على shot-wanted، و simctl بياخدها، و بعدها shot-done بيخليه يكمل
       - name: Try the app and take screenshots
         run: |
-          set -o pipefail
           mkdir -p shots
+          while true; do
+            NAME=$(curl -s -m 2 http://127.0.0.1:54321/shot-wanted | tr -d '"' || true)
+            if [ -n "$NAME" ]; then
+              xcrun simctl io "$DEVICE" screenshot --type=jpeg "shots/$NAME.jpg" || true
+              curl -s http://127.0.0.1:54321/shot-done >/dev/null || true
+            fi
+            sleep 0.5
+          done &
           flutter test integration_test/app_test.dart -d "$DEVICE" \
             --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
-            --dart-define=SUPABASE_ANON_KEY=test 2>&1 | while IFS= read -r line; do
-              echo "$line"
-              case "$line" in
-                *SHOT:*)
-                  xcrun simctl io "$DEVICE" screenshot --type=jpeg "shots/$(echo "$line" | sed -E 's/.*SHOT:([a-z0-9-]+).*/\1/').jpg" </dev/null
-                  curl -s http://127.0.0.1:54321/shot-done >/dev/null || true ;;
-              esac
-            done
+            --dart-define=SUPABASE_ANON_KEY=test
       # الصور بتتحفظ فى branch لوحدها، و كل مره بتستبدل القديمه عشان حجم المشروع مايكبرش
       - name: Save the screenshots
         if: always()

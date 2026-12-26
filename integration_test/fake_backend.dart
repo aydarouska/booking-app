@@ -36,8 +36,8 @@ class FakeBackend {
 
   // بيتغير حسب الايميل اللى دخل، عشان نفس السيرفر يخدم العميل و صاحب المكان
   bool _owner = false;
-  // عدد الصور اللى اتاخدت، و الاختبار بيستناه يزيد قبل ما يكمل
-  int shots = 0;
+  // اسم الصوره اللى الاختبار مستنيها، و بيبقى فاضى لما تتاخد
+  String wantedShot = '';
   final _bookings = <Map<String, dynamic>>[];
 
   final _places = [
@@ -112,8 +112,10 @@ class FakeBackend {
   Object? _answer(String path, Map<String, dynamic> body) {
     switch (path.split('/').last) {
       case 'shot-done':
-        shots++;
+        wantedShot = '';
         return const [];
+      case 'shot-wanted':
+        return wantedShot;
       case 'token':
         _owner = body['email'] == 'owner@demo.app';
         return _session('${body['email']}');

@@ -30,17 +30,17 @@ void main() {
       await tester.tap(finder.first);
     }
 
-    // السطر المطبوع ده بيستناه ios.yml عشان ياخد صوره الشاشه، و بعدها بيبعت shot-done عشان الاختبار يكمل
+    // ios.yml بيسال السيرفر الوهمى عن اسم الصوره المطلوبه، و بعد ما ياخدها الاسم بيتمسح و الاختبار بيكمل
     // و لو مفيش حد بيصور، يعنى مثلا على جهازك، بيكمل لوحده بعد 20 ثانيه
     Future<void> shot(String name) async {
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
-      final before = backend.shots;
-      debugPrint('SHOT:$name');
-      for (var i = 0; i < 100 && backend.shots == before; i++) {
+      backend.wantedShot = name;
+      for (var i = 0; i < 100 && backend.wantedShot.isNotEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 200));
       }
+      backend.wantedShot = '';
     }
 
     await app.main();

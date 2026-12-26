@@ -19,24 +19,11 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Release build (unsigned)
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      # من غير توقيع لان التوقيع محتاج حساب Apple Developer، و القيم هنا وهميه من env.example.json
-      - run: flutter build ios --release --no-codesign --dart-define-from-file=env.example.json
-
-  simulator:
-    name: Run on iPhone simulator
-    runs-on: macos-latest
-    timeout-minutes: 60
+  # كله فى job واحده عشان نحتاج جهاز Mac واحد بس، لان اجهزه ال Mac عند GitHub ساعات بتبقى مشغوله
+  iphone:
+    name: iPhone build and simulator run
+    runs-on: macos-15
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -70,3 +57,7 @@ jobs:
         with:
           name: iphone-screenshots
           path: shots
+      # من غير توقيع لان التوقيع محتاج حساب Apple Developer، و القيم هنا وهميه من env.example.json
+      - name: Release build (unsigned)
+        if: always()
+        run: flutter build ios --release --no-codesign --dart-define-from-file=env.example.json
